@@ -1,3 +1,4 @@
+import { sessionToStore } from '@/utils/session';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   View,
@@ -275,7 +276,7 @@ export default function RegisterScreen() {
         return;
       }
       const loginData = await loginRes.json();
-      const session = { ...(loginData.user || user), token: loginData.token };
+      const session = sessionToStore((loginData.user || user), loginData.token);
       await AsyncStorage.setItem('budgetAppSession', JSON.stringify(session));
 
       successHaptic();
@@ -293,7 +294,7 @@ export default function RegisterScreen() {
   // Shared helper: save session and navigate after OAuth success
   const completeOAuthLogin = async (data: any) => {
     const user = data.user;
-    const session = { ...user, token: data.token };
+    const session = sessionToStore(user, data.token);
     await AsyncStorage.setItem('budgetAppSession', JSON.stringify(session));
     successHaptic();
     router.replace(user.onboarding_complete ? '/(tabs)/dashboard' : '/onboarding');
@@ -305,6 +306,7 @@ export default function RegisterScreen() {
     try {
       setSubmitting(true);
       const response = await fetch(`${API_URL}/users/oauth/google`, {
+        credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id_token: idToken }),
@@ -347,6 +349,7 @@ export default function RegisterScreen() {
         .join(' ');
 
       const response = await fetch(`${API_URL}/users/oauth/apple`, {
+        credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

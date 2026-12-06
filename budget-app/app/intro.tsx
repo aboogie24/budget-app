@@ -1,3 +1,4 @@
+import { sessionToStore } from '@/utils/session';
 import React, { useEffect, useState } from 'react';
 import { IntroSplash } from '@/components/intro-Splash';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
@@ -90,7 +91,7 @@ export default function IntroScreen() {
 
   const completeOAuthLogin = async (data: any) => {
     const user = data.user;
-    const session = { ...user, token: data.token };
+    const session = sessionToStore(user, data.token);
     await AsyncStorage.setItem('budgetAppSession', JSON.stringify(session));
     successHaptic();
     router.replace(user?.onboarding_complete ? '/(tabs)/dashboard' : '/onboarding');
@@ -99,6 +100,7 @@ export default function IntroScreen() {
   const handleGoogleToken = async (idToken: string) => {
     try {
       const response = await fetch(`${API_URL}/users/oauth/google`, {
+        credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id_token: idToken }),
@@ -143,6 +145,7 @@ export default function IntroScreen() {
         .join(' ');
 
       const response = await fetch(`${API_URL}/users/oauth/apple`, {
+        credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -92,8 +92,6 @@ func RefreshTokenHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func LogoutUser(w http.ResponseWriter, r *http.Request) {
-	session, _ := middleware.GetSession(w, r)
-	delete(session.Values, "user_id")
-	session.Save(r, w)
+	middleware.EndSession(w, r)
 	w.WriteHeader(http.StatusOK)
 }

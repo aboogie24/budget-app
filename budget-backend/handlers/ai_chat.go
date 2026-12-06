@@ -6,11 +6,10 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"strings"
 
-	"github.com/aboogie/budget-backend/auth"
 	"github.com/aboogie/budget-backend/db"
 	"github.com/aboogie/budget-backend/internal/ai"
+	"github.com/aboogie/budget-backend/middleware"
 	"github.com/aboogie/budget-backend/models"
 	"github.com/gorilla/mux"
 )
@@ -25,14 +24,13 @@ func getAIClient() *ai.Client {
 	return aiClient
 }
 
-// getUserIDFromRequest extracts the authenticated user ID from the request.
+// getUserIDFromRequest returns the signed-in user's id, whether the request signed in with a
+// Bearer token (the phone apps) or the session cookie (the web app).
 func getUserIDFromRequest(r *http.Request) (string, error) {
-	authHeader := r.Header.Get("Authorization")
-	if strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
-		token := strings.TrimSpace(authHeader[len("bearer "):])
-		return auth.ValidateToken(token)
+	if uid := middleware.AuthenticatedUserID(r); uid != "" {
+		return uid, nil
 	}
-	return "", fmt.Errorf("no auth token")
+	return "", fmt.Errorf("not signed in")
 }
 
 // ─── Create Conversation ───────────────────────────────────────

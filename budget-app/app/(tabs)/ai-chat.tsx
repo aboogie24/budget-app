@@ -270,7 +270,9 @@ export default function AIChatScreen() {
     const promise = new Promise<void>((resolve, reject) => {
       xhr.open('POST', `${baseUrl}/auth/ai/conversations/${convoId}/messages`);
       xhr.setRequestHeader('Content-Type', 'application/json');
-      xhr.setRequestHeader('Authorization', `Bearer ${session}`);
+      // Phones sign in with the stored token; a browser has none and sends the session cookie.
+      if (session) xhr.setRequestHeader('Authorization', `Bearer ${session}`);
+      xhr.withCredentials = true;
 
       xhr.onprogress = () => {
         const newData = xhr.responseText.substring(lastProcessedIndex);
