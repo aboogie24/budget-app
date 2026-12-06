@@ -11,7 +11,10 @@ import (
 
 // GET /auth/linked-accounts?user_id=...&household_id=...
 func ListLinkedAccounts(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
+	userID, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
 	householdID := r.URL.Query().Get("household_id")
 	if userID == "" {
 		http.Error(w, "missing user_id", http.StatusBadRequest)
@@ -94,6 +97,14 @@ func DeleteLinkedAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer client.Close()
+
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !ownershipCheck(w, client.Raw(), "linked_accounts", id, actor) {
+		return
+	}
 
 	if _, err := client.Exec(`DELETE FROM linked_accounts WHERE id = $1`, id); err != nil {
 		http.Error(w, "delete error", http.StatusInternalServerError)

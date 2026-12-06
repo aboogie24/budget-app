@@ -27,7 +27,7 @@ func TestGetCurrentUser_ReturnsOnboardingFlag(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodGet, "/users/me?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
-	GetCurrentUser(rr, req)
+	GetCurrentUser(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -47,9 +47,9 @@ func TestGetCurrentUser_ReturnsOnboardingFlag(t *testing.T) {
 func TestGetCurrentUser_MissingUserID(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/users/me", nil)
 	rr := httptest.NewRecorder()
-	GetCurrentUser(rr, req)
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", rr.Code)
+	GetCurrentUser(rr, asCaller(req))
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d", rr.Code)
 	}
 }
 
@@ -72,7 +72,7 @@ func TestCompleteOnboarding_ReturnsOnboardingCompleteFlag(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/onboarding/complete", bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
-	CompleteOnboarding(rr, req)
+	CompleteOnboarding(rr, asCaller(req))
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
 	}
@@ -102,7 +102,7 @@ func TestCompleteOnboarding_UserNotFound(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/onboarding/complete", bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
-	CompleteOnboarding(rr, req)
+	CompleteOnboarding(rr, asCaller(req))
 	if rr.Code != http.StatusNotFound {
 		t.Fatalf("expected 404, got %d: %s", rr.Code, rr.Body.String())
 	}
@@ -130,7 +130,7 @@ func TestCompleteOnboarding_EnsuresHouseholdWhenMissing(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/onboarding/complete", bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
-	CompleteOnboarding(rr, req)
+	CompleteOnboarding(rr, asCaller(req))
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
 	}

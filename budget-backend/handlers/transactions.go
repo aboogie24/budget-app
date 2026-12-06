@@ -26,10 +26,11 @@ func CreateTransaction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Validation
-	if tx.UserID == "" {
-		validationError(w, "User ID is required")
+	actor, ok := actingUser(w, r, tx.UserID)
+	if !ok {
 		return
 	}
+	tx.UserID = actor
 	if tx.Amount <= 0 {
 		validationError(w, "Amount must be greater than zero")
 		return
@@ -194,9 +195,8 @@ func scanTransactions(rows *sql.Rows) ([]models.Transaction, error) {
 //     bare array is returned so existing consumers keep working.
 func GetTransactions(w http.ResponseWriter, r *http.Request) {
 	params := r.URL.Query()
-	userID := params.Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -356,10 +356,11 @@ func UpdateTransaction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Validation
-	if tx.UserID == "" {
-		validationError(w, "User ID is required")
+	actor, ok := actingUser(w, r, tx.UserID)
+	if !ok {
 		return
 	}
+	tx.UserID = actor
 	if tx.Amount <= 0 {
 		validationError(w, "Amount must be greater than zero")
 		return
@@ -486,9 +487,8 @@ func DeleteTransaction(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Missing transaction ID", http.StatusBadRequest)
 		return
 	}
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -699,10 +699,11 @@ func SetTransactionCategory(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
-	if req.UserID == "" {
-		validationError(w, "User ID is required")
+	actor, ok := actingUser(w, r, req.UserID)
+	if !ok {
 		return
 	}
+	req.UserID = actor
 	if req.CategoryID == "" {
 		validationError(w, "Category ID is required")
 		return
@@ -793,10 +794,7 @@ func SetTransactionCategory(w http.ResponseWriter, r *http.Request) {
 // overwritten.
 // POST /auth/transactions/recategorize
 func RecategorizeTransactions(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return
@@ -910,10 +908,11 @@ func VerifyTransaction(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
-	if req.UserID == "" {
-		validationError(w, "User ID is required")
+	actor, ok := actingUser(w, r, req.UserID)
+	if !ok {
 		return
 	}
+	req.UserID = actor
 
 	dbClient, err := db.New()
 	if err != nil {
@@ -959,10 +958,11 @@ func VerifyTransactionsBatch(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
-	if req.UserID == "" {
-		validationError(w, "User ID is required")
+	actor, ok := actingUser(w, r, req.UserID)
+	if !ok {
 		return
 	}
+	req.UserID = actor
 	if len(req.TransactionIDs) == 0 {
 		validationError(w, "transaction_ids is required")
 		return

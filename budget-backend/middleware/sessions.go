@@ -172,7 +172,10 @@ func claimsOnlySelf(r *http.Request, uid string) bool {
 			return false
 		}
 	}
-	if r.Body == nil || r.Body == http.NoBody || !strings.Contains(strings.ToLower(r.Header.Get("Content-Type")), "json") {
+	// The body is inspected whatever Content-Type the request declares: handlers decode JSON
+	// without looking at that header, so trusting it would let a caller label a JSON body as
+	// something else and skip this check.
+	if r.Body == nil || r.Body == http.NoBody {
 		return true
 	}
 	raw, err := io.ReadAll(io.LimitReader(r.Body, maxInspectedBody+1))

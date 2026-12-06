@@ -16,7 +16,7 @@ func TestGetSupportedCurrencies_ReturnsCompleteList(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/currencies", nil)
 	rr := httptest.NewRecorder()
 
-	GetSupportedCurrencies(rr, req)
+	GetSupportedCurrencies(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)
@@ -71,7 +71,7 @@ func TestGetUserCurrency_ReturnsHouseholdDefault(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/currencies/user?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
 
-	GetUserCurrency(rr, req)
+	GetUserCurrency(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -110,7 +110,7 @@ func TestGetUserCurrency_FallsBackToUserDefault(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/currencies/user?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
 
-	GetUserCurrency(rr, req)
+	GetUserCurrency(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -149,7 +149,7 @@ func TestGetUserCurrency_DefaultsToUSD(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/currencies/user?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
 
-	GetUserCurrency(rr, req)
+	GetUserCurrency(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)
@@ -166,10 +166,10 @@ func TestGetUserCurrency_MissingUserID(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/currencies/user", nil)
 	rr := httptest.NewRecorder()
 
-	GetUserCurrency(rr, req)
+	GetUserCurrency(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", rr.Code)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d", rr.Code)
 	}
 }
 
@@ -197,7 +197,7 @@ func TestSetUserCurrency_UpdatesUserCurrency(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	SetUserCurrency(rr, req)
+	SetUserCurrency(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -243,7 +243,7 @@ func TestSetUserCurrency_UpdatesHouseholdCurrency(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	SetUserCurrency(rr, req)
+	SetUserCurrency(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -271,7 +271,7 @@ func TestSetUserCurrency_MissingCurrency(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	SetUserCurrency(rr, req)
+	SetUserCurrency(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
@@ -288,10 +288,10 @@ func TestSetUserCurrency_MissingUserID(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	SetUserCurrency(rr, req)
+	SetUserCurrency(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d: %s", rr.Code, rr.Body.String())
 	}
 }
 
@@ -300,7 +300,7 @@ func TestSetUserCurrency_InvalidJSON(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	SetUserCurrency(rr, req)
+	SetUserCurrency(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)

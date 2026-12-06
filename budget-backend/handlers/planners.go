@@ -32,9 +32,8 @@ func sanitizeUserID(raw string) (string, error) {
 }
 
 func ListSavingsGoals(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -117,12 +116,8 @@ func CreateSavingsGoal(w http.ResponseWriter, r *http.Request) {
 	if g.ID == "" {
 		g.ID = uuid.New().String()
 	}
-	if g.UserID == "" {
-		g.UserID = r.URL.Query().Get("user_id")
-	}
-	userID, err := sanitizeUserID(g.UserID)
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r, g.UserID)
+	if !ok {
 		return
 	}
 	g.UserID = userID
@@ -231,6 +226,15 @@ func UpdateSavingsGoal(w http.ResponseWriter, r *http.Request) {
 	}
 	defer client.Close()
 
+	actor, ok := actingUser(w, r, g.UserID)
+	if !ok {
+		return
+	}
+	g.UserID = actor
+	if !ownershipCheck(w, client.Raw(), "savings_goals", goalID, actor) {
+		return
+	}
+
 	var linkedVal any
 	linking := g.LinkedBalanceID != nil && *g.LinkedBalanceID != ""
 	if linking {
@@ -293,6 +297,14 @@ func UpdateSavingsProgress(w http.ResponseWriter, r *http.Request) {
 	}
 	defer client.Close()
 
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !ownershipCheck(w, client.Raw(), "savings_goals", goalID, actor) {
+		return
+	}
+
 	// Balance-linked goals mirror a real account — manual progress edits would
 	// be overwritten on the next sync and misrepresent where the money is.
 	var linked sql.NullString
@@ -320,9 +332,8 @@ func UpdateSavingsProgress(w http.ResponseWriter, r *http.Request) {
 }
 
 func ListDebts(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -393,12 +404,8 @@ func CreateDebt(w http.ResponseWriter, r *http.Request) {
 	if d.ID == "" {
 		d.ID = uuid.New().String()
 	}
-	if d.UserID == "" {
-		d.UserID = r.URL.Query().Get("user_id")
-	}
-	userID, err := sanitizeUserID(d.UserID)
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r, d.UserID)
+	if !ok {
 		return
 	}
 	d.UserID = userID
@@ -511,12 +518,18 @@ func UpdateDebt(w http.ResponseWriter, r *http.Request) {
 	}
 	defer client.Close()
 
+	actor, ok := actingUser(w, r, d.UserID)
+	if !ok {
+		return
+	}
+	d.UserID = actor
+	if !ownershipCheck(w, client.Raw(), "debt_accounts", debtID, actor) {
+		return
+	}
+
 	var linkedVal any
 	linking := d.LinkedBalanceID != nil && *d.LinkedBalanceID != ""
 	if linking {
-		if d.UserID == "" {
-			d.UserID = r.URL.Query().Get("user_id")
-		}
 		if !balanceOwnedBy(client.Raw(), *d.LinkedBalanceID, d.UserID) {
 			http.Error(w, "Linked account not found for this user", http.StatusBadRequest)
 			return
@@ -579,6 +592,14 @@ func ApplyDebtPayment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer client.Close()
+
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !ownershipCheck(w, client.Raw(), "debt_accounts", debtID, actor) {
+		return
+	}
 
 	// Balance-linked debts mirror a real account — a manual payment entry
 	// would be overwritten on the next sync and misstate what's owed.
@@ -653,9 +674,8 @@ func scopeKeyFor(conn *sql.DB, userID string) (scopeKey, householdID string) {
 // ranked list. Unranked targets sort last (rank 0), then by name. This ordering
 // is the single source of truth that plan allocation follows.
 func ListFinancialPriorities(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -758,12 +778,8 @@ func CreateFinancialPriority(w http.ResponseWriter, r *http.Request) {
 	if p.ID == "" {
 		p.ID = uuid.New().String()
 	}
-	if p.UserID == "" {
-		p.UserID = r.URL.Query().Get("user_id")
-	}
-	userID, err := sanitizeUserID(p.UserID)
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r, p.UserID)
+	if !ok {
 		return
 	}
 	p.UserID = userID
@@ -818,6 +834,14 @@ func UpdateFinancialPriority(w http.ResponseWriter, r *http.Request) {
 	}
 	defer client.Close()
 
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !ownershipCheck(w, client.Raw(), "financial_priorities", priorityID, actor) {
+		return
+	}
+
 	res, err := client.Exec(`
 		UPDATE financial_priorities
 		SET title=$1, rank=$2, notes=$3, is_shared=$4
@@ -851,6 +875,14 @@ func DeleteFinancialPriority(w http.ResponseWriter, r *http.Request) {
 	}
 	defer client.Close()
 
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !ownershipCheck(w, client.Raw(), "financial_priorities", priorityID, actor) {
+		return
+	}
+
 	res, err := client.Exec(`DELETE FROM financial_priorities WHERE id=$1`, priorityID)
 	if err != nil {
 		http.Error(w, "Delete error", http.StatusInternalServerError)
@@ -881,13 +913,8 @@ func ReorderFinancialPriorities(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid body", http.StatusBadRequest)
 		return
 	}
-	uid := body.UserID
-	if uid == "" {
-		uid = r.URL.Query().Get("user_id")
-	}
-	userID, err := sanitizeUserID(uid)
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r, body.UserID)
+	if !ok {
 		return
 	}
 	if len(body.Order) == 0 {
@@ -930,9 +957,8 @@ func ReorderFinancialPriorities(w http.ResponseWriter, r *http.Request) {
 }
 
 func ListTrips(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -993,12 +1019,8 @@ func CreateTrip(w http.ResponseWriter, r *http.Request) {
 	if t.ID == "" {
 		t.ID = uuid.New().String()
 	}
-	if t.UserID == "" {
-		t.UserID = r.URL.Query().Get("user_id")
-	}
-	userID, err := sanitizeUserID(t.UserID)
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r, t.UserID)
+	if !ok {
 		return
 	}
 	t.UserID = userID

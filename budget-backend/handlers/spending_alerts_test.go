@@ -39,7 +39,7 @@ func TestGetSpendingAlerts_ReturnsAlertsForHousehold(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/spending-alerts?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
 
-	GetSpendingAlerts(rr, req)
+	GetSpendingAlerts(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -61,10 +61,10 @@ func TestGetSpendingAlerts_MissingUserID(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/spending-alerts", nil)
 	rr := httptest.NewRecorder()
 
-	GetSpendingAlerts(rr, req)
+	GetSpendingAlerts(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", rr.Code)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d", rr.Code)
 	}
 }
 
@@ -81,7 +81,7 @@ func TestGetSpendingAlerts_UserNotInHousehold(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/spending-alerts?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
 
-	GetSpendingAlerts(rr, req)
+	GetSpendingAlerts(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)
@@ -142,7 +142,7 @@ func TestUpsertSpendingAlert_CreateNewAlert(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	UpsertSpendingAlert(rr, req)
+	UpsertSpendingAlert(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -208,7 +208,7 @@ func TestUpsertSpendingAlert_UpdateExisting(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	UpsertSpendingAlert(rr, req)
+	UpsertSpendingAlert(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -219,9 +219,10 @@ func TestUpsertSpendingAlert_MissingRequired(t *testing.T) {
 	tests := []struct {
 		name string
 		body map[string]interface{}
+		want int
 	}{
-		{"missing user_id", map[string]interface{}{"budget_id": "b1"}},
-		{"missing budget_id", map[string]interface{}{"user_id": "u1"}},
+		{"not signed in", map[string]interface{}{"budget_id": "b1"}, http.StatusUnauthorized},
+		{"missing budget_id", map[string]interface{}{"user_id": "u1"}, http.StatusBadRequest},
 	}
 
 	for _, tc := range tests {
@@ -231,10 +232,10 @@ func TestUpsertSpendingAlert_MissingRequired(t *testing.T) {
 			req.Header.Set("Content-Type", "application/json")
 			rr := httptest.NewRecorder()
 
-			UpsertSpendingAlert(rr, req)
+			UpsertSpendingAlert(rr, asCaller(req))
 
-			if rr.Code != http.StatusBadRequest {
-				t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
+			if rr.Code != tc.want {
+				t.Fatalf("expected %d, got %d: %s", tc.want, rr.Code, rr.Body.String())
 			}
 		})
 	}
@@ -270,7 +271,7 @@ func TestUpsertSpendingAlert_BudgetNotInHousehold(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	UpsertSpendingAlert(rr, req)
+	UpsertSpendingAlert(rr, asCaller(req))
 
 	if rr.Code != http.StatusForbidden {
 		t.Fatalf("expected 403, got %d: %s", rr.Code, rr.Body.String())
@@ -313,7 +314,7 @@ func TestCheckBudgetThresholds_ReturnsOverThresholdBudgets(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/auth/spending-alerts/check?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
 
-	CheckBudgetThresholds(rr, req)
+	CheckBudgetThresholds(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -335,10 +336,10 @@ func TestCheckBudgetThresholds_MissingUserID(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/auth/spending-alerts/check", nil)
 	rr := httptest.NewRecorder()
 
-	CheckBudgetThresholds(rr, req)
+	CheckBudgetThresholds(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", rr.Code)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d", rr.Code)
 	}
 }
 
@@ -355,7 +356,7 @@ func TestCheckBudgetThresholds_UserNotInHousehold(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/auth/spending-alerts/check?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
 
-	CheckBudgetThresholds(rr, req)
+	CheckBudgetThresholds(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)

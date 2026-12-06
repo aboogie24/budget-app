@@ -32,9 +32,8 @@ func nilIfEmpty(s string) any {
 }
 
 func ListProperties(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -149,12 +148,8 @@ func CreateProperty(w http.ResponseWriter, r *http.Request) {
 	if p.ID == "" {
 		p.ID = uuid.New().String()
 	}
-	if p.UserID == "" {
-		p.UserID = r.URL.Query().Get("user_id")
-	}
-	userID, err := sanitizeUserID(p.UserID)
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r, p.UserID)
+	if !ok {
 		return
 	}
 	p.UserID = userID
@@ -242,9 +237,9 @@ func UpdateProperty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		userID = p.UserID
+	userID, ok := actingUser(w, r, p.UserID)
+	if !ok {
+		return
 	}
 
 	client, err := propertiesDBFactory()
@@ -294,7 +289,10 @@ func DeleteProperty(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Missing property id", http.StatusBadRequest)
 		return
 	}
-	userID := r.URL.Query().Get("user_id")
+	userID, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
 
 	client, err := propertiesDBFactory()
 	if err != nil {
@@ -328,7 +326,10 @@ func RefreshPropertyValue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userID := r.URL.Query().Get("user_id")
+	userID, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
 
 	client, err := propertiesDBFactory()
 	if err != nil {

@@ -18,9 +18,8 @@ var activityFeedDBFactory = func() (db.DBTX, error) {
 
 // GET /auth/activity-feed?user_id=&limit=50&offset=0
 func GetActivityFeed(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -143,7 +142,12 @@ func RecordActivityEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if body.UserID == "" || body.EventType == "" || body.Description == "" {
+	actor, ok := actingUser(w, r, body.UserID)
+	if !ok {
+		return
+	}
+	body.UserID = actor
+	if body.EventType == "" || body.Description == "" {
 		http.Error(w, "Missing required fields: user_id, event_type, description", http.StatusBadRequest)
 		return
 	}

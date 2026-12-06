@@ -25,10 +25,7 @@ const (
 // are correct, flagged so the user can review.
 // POST /auth/transactions/ai-categorize
 func AICategorizeTransactions(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return

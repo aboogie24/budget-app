@@ -107,6 +107,10 @@ func TestRequireAuth_RefusesAnotherUsersID(t *testing.T) {
 		{"path", http.MethodGet, "/auth/budgets/user/" + userA, "", ""},
 		{"json body", http.MethodPost, "/auth/things", "application/json", `{"amount":5,"user_id":"` + userA + `"}`},
 		{"json body, other case", http.MethodPost, "/auth/things", "application/json; charset=utf-8", `{"User_ID":"` + userA + `"}`},
+		// Handlers decode a JSON body whatever the request calls it, so the label must not matter.
+		{"json body labelled text/plain", http.MethodPost, "/auth/things", "text/plain", `{"user_id":"` + userA + `"}`},
+		{"json body labelled as a form", http.MethodPost, "/auth/things", "application/x-www-form-urlencoded", `{"user_id":"` + userA + `"}`},
+		{"json body, no content type", http.MethodPost, "/auth/things", "", `{"user_id":"` + userA + `"}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

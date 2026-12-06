@@ -90,9 +90,8 @@ func modeDayOfMonth(dates []time.Time) int {
 
 // GET /auth/bills/suggestions?lookback_days=180&min_occurrences=3
 func GetBillSuggestions(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -297,9 +296,8 @@ type acceptBillSuggestionRequest struct {
 // every historical transaction that matched the merchant, so the user sees
 // past periods already marked paid.
 func AcceptBillSuggestion(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -418,9 +416,8 @@ type dismissBillSuggestionRequest struct {
 
 // POST /auth/bills/suggestions/dismiss
 func DismissBillSuggestion(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 

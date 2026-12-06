@@ -146,6 +146,23 @@ func CreateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A category made through the API always belongs to the signed-in user. Without this a caller
+	// could file one under another user, or (with no user_id) create a system category for everyone.
+	claimed := ""
+	if category.UserID != nil {
+		claimed = category.UserID.String()
+	}
+	actor, ok := actingUser(w, r, claimed)
+	if !ok {
+		return
+	}
+	actorUUID, err := uuid.FromString(actor)
+	if err != nil {
+		http.Error(w, "Invalid user", http.StatusBadRequest)
+		return
+	}
+	category.UserID = &actorUUID
+
 	if category.ID == uuid.Nil || category.Name == "" || category.Type == "" {
 		http.Error(w, "Missing required fields", http.StatusBadRequest)
 		log.Print("Missing required category fields")
@@ -273,8 +290,10 @@ func GetCategoriesForUser(userID string) ([]models.Category, error) {
 }
 
 func GetCategoriesByUserID(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	userID := vars["user_id"]
+	userID, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
 
 	categories, err := GetCategoriesForUser(userID)
 	if err != nil {
@@ -311,6 +330,16 @@ func UpdateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer conn.Close()
+
+	// System categories stay editable here (the budget settings screen stores limits on them);
+	// a category someone owns can only be changed by that person or their household.
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !categoryAccessCheck(w, conn.Conn, uid, actor, true) {
+		return
+	}
 
 	_, err = conn.Exec(`
 		UPDATE categories
@@ -358,6 +387,14 @@ func DeleteCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer conn.Close()
+
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !categoryAccessCheck(w, conn.Conn, uid, actor, false) {
+		return
+	}
 
 	// Reject deletion if category has children
 	var childCount int

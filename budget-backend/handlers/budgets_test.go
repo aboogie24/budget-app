@@ -40,7 +40,7 @@ func TestCreateBudget_ValidCreation(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CreateBudget(rr, req)
+	CreateBudget(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -73,7 +73,7 @@ func TestCreateBudget_MissingName(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CreateBudget(rr, req)
+	CreateBudget(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
@@ -105,7 +105,7 @@ func TestCreateBudget_InvalidAmount(t *testing.T) {
 			req.Header.Set("Content-Type", "application/json")
 			rr := httptest.NewRecorder()
 
-			CreateBudget(rr, req)
+			CreateBudget(rr, asCaller(req))
 
 			if rr.Code != http.StatusBadRequest {
 				t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
@@ -126,10 +126,10 @@ func TestCreateBudget_MissingUserID(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CreateBudget(rr, req)
+	CreateBudget(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", rr.Code)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d", rr.Code)
 	}
 }
 
@@ -148,7 +148,7 @@ func TestCreateBudget_InvalidType(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CreateBudget(rr, req)
+	CreateBudget(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)
@@ -181,7 +181,7 @@ func TestGetBudgetsByUser_ReturnsUserBudgets(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"user_id": userID})
 	rr := httptest.NewRecorder()
 
-	GetBudgetsByUser(rr, req)
+	GetBudgetsByUser(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -227,7 +227,7 @@ func TestGetBudgetsByUser_WithHouseholdAndSharedBudgets(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"user_id": userID})
 	rr := httptest.NewRecorder()
 
-	GetBudgetsByUser(rr, req)
+	GetBudgetsByUser(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -277,7 +277,7 @@ func TestUpdateBudget_SuccessfulUpdate(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": budgetID})
 	rr := httptest.NewRecorder()
 
-	UpdateBudget(rr, req)
+	UpdateBudget(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -310,7 +310,7 @@ func TestUpdateBudget_OwnershipCheckFail(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": budgetID})
 	rr := httptest.NewRecorder()
 
-	UpdateBudget(rr, req)
+	UpdateBudget(rr, asCaller(req))
 
 	if rr.Code != http.StatusForbidden {
 		t.Fatalf("expected 403, got %d: %s", rr.Code, rr.Body.String())
@@ -332,10 +332,10 @@ func TestUpdateBudget_MissingUserID(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": budgetID})
 	rr := httptest.NewRecorder()
 
-	UpdateBudget(rr, req)
+	UpdateBudget(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d: %s", rr.Code, rr.Body.String())
 	}
 }
 
@@ -360,7 +360,7 @@ func TestDeleteBudget_SuccessfulDelete(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": budgetID})
 	rr := httptest.NewRecorder()
 
-	DeleteBudget(rr, req)
+	DeleteBudget(rr, asCaller(req))
 
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("expected 204, got %d: %s", rr.Code, rr.Body.String())

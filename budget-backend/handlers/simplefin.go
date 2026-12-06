@@ -18,10 +18,7 @@ import (
 // AI categorization in the background — the same post-link behavior as Teller.
 // POST /auth/simplefin/connect  {"setup_token": "..."}
 func SimpleFINConnect(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return

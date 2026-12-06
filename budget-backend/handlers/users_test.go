@@ -36,7 +36,7 @@ func TestRegisterUser_ValidRegistration(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RegisterUser(rr, req)
+	RegisterUser(rr, asCaller(req))
 
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("expected 201, got %d: %s", rr.Code, rr.Body.String())
@@ -72,7 +72,7 @@ func TestRegisterUser_DuplicateEmail(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RegisterUser(rr, req)
+	RegisterUser(rr, asCaller(req))
 
 	if rr.Code != http.StatusConflict {
 		t.Fatalf("expected 409, got %d: %s", rr.Code, rr.Body.String())
@@ -102,7 +102,7 @@ func TestRegisterUser_InvalidEmail(t *testing.T) {
 			req.Header.Set("Content-Type", "application/json")
 			rr := httptest.NewRecorder()
 
-			RegisterUser(rr, req)
+			RegisterUser(rr, asCaller(req))
 
 			if rr.Code != http.StatusBadRequest {
 				t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
@@ -123,7 +123,7 @@ func TestRegisterUser_PasswordTooShort(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RegisterUser(rr, req)
+	RegisterUser(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
@@ -141,7 +141,7 @@ func TestRegisterUser_MissingUserID(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RegisterUser(rr, req)
+	RegisterUser(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
@@ -153,7 +153,7 @@ func TestRegisterUser_InvalidJSON(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RegisterUser(rr, req)
+	RegisterUser(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)
@@ -181,7 +181,7 @@ func TestCompleteOnboarding_Success(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CompleteOnboarding(rr, req)
+	CompleteOnboarding(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -207,10 +207,10 @@ func TestCompleteOnboarding_MissingUserID(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CompleteOnboarding(rr, req)
+	CompleteOnboarding(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d: %s", rr.Code, rr.Body.String())
 	}
 }
 
@@ -219,7 +219,7 @@ func TestCompleteOnboarding_InvalidJSON(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CompleteOnboarding(rr, req)
+	CompleteOnboarding(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)

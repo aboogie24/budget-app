@@ -39,7 +39,12 @@ func ExchangeToken(client *models.Client) http.HandlerFunc {
 			return
 		}
 
-		if req.PublicToken == "" || req.UserID == "" {
+		actor, ok := actingUser(w, r, req.UserID)
+		if !ok {
+			return
+		}
+		req.UserID = actor
+		if req.PublicToken == "" {
 			http.Error(w, "Missing public_token", http.StatusBadRequest)
 			return
 		}
@@ -83,9 +88,8 @@ func ExchangeToken(client *models.Client) http.HandlerFunc {
 // CreateLinkToken issues a one-time link_token for Plaid Link.
 func CreateLinkToken(client *models.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID := r.URL.Query().Get("user_id")
-		if userID == "" {
-			http.Error(w, "Missing user_id", http.StatusBadRequest)
+		userID, ok := actingUser(w, r)
+		if !ok {
 			return
 		}
 
@@ -122,9 +126,8 @@ func CreateLinkToken(client *models.Client) http.HandlerFunc {
 // POST /auth/plaid/sync?user_id=...
 func SyncTransactions(client *models.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID := r.URL.Query().Get("user_id")
-		if userID == "" {
-			http.Error(w, "Missing user_id", http.StatusBadRequest)
+		userID, ok := actingUser(w, r)
+		if !ok {
 			return
 		}
 
@@ -360,9 +363,8 @@ func PlaidLinkPage(w http.ResponseWriter, r *http.Request) {
 // POST /auth/plaid/investments?user_id=...
 func SyncInvestments(client *models.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID := r.URL.Query().Get("user_id")
-		if userID == "" {
-			http.Error(w, "Missing user_id", http.StatusBadRequest)
+		userID, ok := actingUser(w, r)
+		if !ok {
 			return
 		}
 
@@ -503,9 +505,8 @@ func SyncInvestments(client *models.Client) http.HandlerFunc {
 // POST /auth/plaid/liabilities?user_id=...
 func SyncLiabilities(client *models.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID := r.URL.Query().Get("user_id")
-		if userID == "" {
-			http.Error(w, "Missing user_id", http.StatusBadRequest)
+		userID, ok := actingUser(w, r)
+		if !ok {
 			return
 		}
 
@@ -811,9 +812,8 @@ func SyncLiabilities(client *models.Client) http.HandlerFunc {
 // GetInvestmentHoldings returns all holdings for a user.
 // GET /auth/plaid/investments?user_id=...
 func GetInvestmentHoldings(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -861,9 +861,8 @@ func GetInvestmentHoldings(w http.ResponseWriter, r *http.Request) {
 // GetLiabilities returns all liabilities for a user.
 // GET /auth/plaid/liabilities?user_id=...
 func GetLiabilities(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -925,9 +924,8 @@ func GetLiabilities(w http.ResponseWriter, r *http.Request) {
 // POST /auth/plaid/balances?user_id=...
 func SyncAccountBalances(client *models.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID := r.URL.Query().Get("user_id")
-		if userID == "" {
-			http.Error(w, "Missing user_id", http.StatusBadRequest)
+		userID, ok := actingUser(w, r)
+		if !ok {
 			return
 		}
 
@@ -1067,9 +1065,8 @@ func SyncAccountBalances(client *models.Client) http.HandlerFunc {
 // GetAccountBalances returns cached account balances for a user.
 // GET /auth/plaid/balances?user_id=...&type=depository (optional type filter)
 func GetAccountBalances(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -1153,10 +1150,7 @@ func nullableBool(b bool) interface{} {
 // GetLinkedAccountStatus returns all linked accounts for the user with status information.
 // GET /auth/linked-accounts/status
 func GetLinkedAccountStatus(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return
@@ -1224,7 +1218,7 @@ func CreateUpdateLinkToken(client *models.Client) http.HandlerFunc {
 			return
 		}
 
-		userID := r.Header.Get("X-User-ID")
+		userID := actorID(r)
 		if userID == "" {
 			http.Error(w, "Missing user ID", http.StatusUnauthorized)
 			return
@@ -1284,7 +1278,7 @@ func CreateUpdateLinkToken(client *models.Client) http.HandlerFunc {
 // ResetItemError clears error state for a linked account after successful re-authentication.
 // PUT /auth/linked-accounts/{id}/reset
 func ResetItemError(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return

@@ -83,9 +83,8 @@ func isDueDatePassed(dueDay int, frequency string, periodStart, now time.Time) b
 }
 
 func ListBills(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -203,12 +202,8 @@ func CreateBill(w http.ResponseWriter, r *http.Request) {
 	if b.ID == "" {
 		b.ID = uuid.New().String()
 	}
-	if b.UserID == "" {
-		b.UserID = r.URL.Query().Get("user_id")
-	}
-	userID, err := sanitizeUserID(b.UserID)
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r, b.UserID)
+	if !ok {
 		return
 	}
 	b.UserID = userID
@@ -296,12 +291,8 @@ func UpdateBill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		userID = b.UserID
-	}
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r, b.UserID)
+	if !ok {
 		return
 	}
 
@@ -342,9 +333,8 @@ func DeleteBill(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Missing bill id", http.StatusBadRequest)
 		return
 	}
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -395,6 +385,14 @@ func MarkBillPaid(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer client.Close()
+
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !ownershipCheck(w, client.Raw(), "bills", billID, actor) {
+		return
+	}
 
 	// Fetch the bill (with category name for the transaction)
 	var bill models.Bill
@@ -525,6 +523,14 @@ func ListBillPayments(w http.ResponseWriter, r *http.Request) {
 	}
 	defer client.Close()
 
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !ownershipCheck(w, client.Raw(), "bills", billID, actor) {
+		return
+	}
+
 	rows, err := client.Query(`
 		SELECT id, bill_id, user_id, COALESCE(household_id::text, ''), amount_paid, paid_date, transaction_id, source, period_start, period_end
 		FROM bill_payments
@@ -559,9 +565,8 @@ func ListBillPayments(w http.ResponseWriter, r *http.Request) {
 }
 
 func AutoDetectBillPayments(w http.ResponseWriter, r *http.Request) {
-	userID, err := sanitizeUserID(r.URL.Query().Get("user_id"))
-	if err != nil {
-		http.Error(w, "Missing or invalid user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 

@@ -122,10 +122,7 @@ func TellerConnectPage(w http.ResponseWriter, r *http.Request) {
 // account, then triggers an initial sync.
 // POST /auth/teller/connect
 func TellerConnect(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return

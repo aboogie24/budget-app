@@ -44,7 +44,7 @@ func TestGetActivityFeed_ReturnsPaginatedEvents(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/activity-feed?user_id="+userID+"&limit=50&offset=0", nil)
 	rr := httptest.NewRecorder()
 
-	GetActivityFeed(rr, req)
+	GetActivityFeed(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -68,10 +68,10 @@ func TestGetActivityFeed_MissingUserID(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/activity-feed", nil)
 	rr := httptest.NewRecorder()
 
-	GetActivityFeed(rr, req)
+	GetActivityFeed(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", rr.Code)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d", rr.Code)
 	}
 }
 
@@ -88,7 +88,7 @@ func TestGetActivityFeed_UserNotInHousehold(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/activity-feed?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
 
-	GetActivityFeed(rr, req)
+	GetActivityFeed(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)
@@ -120,7 +120,7 @@ func TestGetActivityFeed_WithDefaultPagination(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/activity-feed?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
 
-	GetActivityFeed(rr, req)
+	GetActivityFeed(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)
@@ -157,7 +157,7 @@ func TestRecordActivityEvent_ValidRecording(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RecordActivityEvent(rr, req)
+	RecordActivityEvent(rr, asCaller(req))
 
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("expected 201, got %d: %s", rr.Code, rr.Body.String())
@@ -184,10 +184,10 @@ func TestRecordActivityEvent_MissingUserID(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RecordActivityEvent(rr, req)
+	RecordActivityEvent(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", rr.Code)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d", rr.Code)
 	}
 }
 
@@ -204,7 +204,7 @@ func TestRecordActivityEvent_MissingEventType(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RecordActivityEvent(rr, req)
+	RecordActivityEvent(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)
@@ -224,7 +224,7 @@ func TestRecordActivityEvent_MissingDescription(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RecordActivityEvent(rr, req)
+	RecordActivityEvent(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)
@@ -252,7 +252,7 @@ func TestRecordActivityEvent_UserNotInHousehold(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RecordActivityEvent(rr, req)
+	RecordActivityEvent(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)
@@ -264,7 +264,7 @@ func TestRecordActivityEvent_InvalidJSON(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	RecordActivityEvent(rr, req)
+	RecordActivityEvent(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)

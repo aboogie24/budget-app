@@ -19,9 +19,8 @@ var spendingAlertsDBFactory = func() (db.DBTX, error) {
 // GetSpendingAlerts returns all spending alert configurations for the household.
 // GET /auth/spending-alerts?user_id=UUID
 func GetSpendingAlerts(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -92,7 +91,12 @@ func UpsertSpendingAlert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if body.UserID == "" || body.BudgetID == "" {
+	actor, ok := actingUser(w, r, body.UserID)
+	if !ok {
+		return
+	}
+	body.UserID = actor
+	if body.BudgetID == "" {
 		http.Error(w, "user_id and budget_id are required", http.StatusBadRequest)
 		return
 	}
@@ -198,9 +202,8 @@ func UpsertSpendingAlert(w http.ResponseWriter, r *http.Request) {
 // CheckBudgetThresholds checks all shared budgets for the household and returns which ones have exceeded their threshold.
 // POST /auth/spending-alerts/check?user_id=UUID
 func CheckBudgetThresholds(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 

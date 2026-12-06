@@ -62,7 +62,7 @@ func TestListBills_PersonalOnly(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/bills?user_id="+url.QueryEscape(userID), nil)
 	rr := httptest.NewRecorder()
 
-	ListBills(rr, req)
+	ListBills(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -87,10 +87,10 @@ func TestListBills_MissingUserID(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/bills", nil)
 	rr := httptest.NewRecorder()
 
-	ListBills(rr, req)
+	ListBills(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", rr.Code)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d", rr.Code)
 	}
 }
 
@@ -121,7 +121,7 @@ func TestCreateBill_Basic(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CreateBill(rr, req)
+	CreateBill(rr, asCaller(req))
 
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("expected 201, got %d: %s", rr.Code, rr.Body.String())
@@ -160,7 +160,7 @@ func TestCreateBill_ValidationErrors(t *testing.T) {
 			req.Header.Set("Content-Type", "application/json")
 			rr := httptest.NewRecorder()
 
-			CreateBill(rr, req)
+			CreateBill(rr, asCaller(req))
 
 			if rr.Code != http.StatusBadRequest {
 				t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
@@ -196,7 +196,7 @@ func TestCreateBill_WithDebtLink(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CreateBill(rr, req)
+	CreateBill(rr, asCaller(req))
 
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("expected 201, got %d: %s", rr.Code, rr.Body.String())
@@ -214,6 +214,11 @@ func TestMarkBillPaid_Basic(t *testing.T) {
 	userID := "11111111-1111-1111-1111-111111111111"
 
 	withBillsMockDB(t, func(mock sqlmock.Sqlmock) {
+		// Ownership check: the bill belongs to the signed-in user
+		mock.ExpectQuery(`SELECT user_id, household_id FROM bills WHERE id`).
+			WithArgs(billID).
+			WillReturnRows(sqlmock.NewRows([]string{"user_id", "household_id"}).AddRow(userID, nil))
+
 		// Fetch the bill (with category join)
 		mock.ExpectQuery(`FROM bills b`).
 			WithArgs(billID).
@@ -244,7 +249,7 @@ func TestMarkBillPaid_Basic(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": billID})
 	rr := httptest.NewRecorder()
 
-	MarkBillPaid(rr, req)
+	MarkBillPaid(rr, signedInAs(req, userID))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -263,6 +268,11 @@ func TestMarkBillPaid_WithDebtDecrease(t *testing.T) {
 	debtID := "dddddddd-dddd-dddd-dddd-dddddddddddd"
 
 	withBillsMockDB(t, func(mock sqlmock.Sqlmock) {
+		// Ownership check: the bill belongs to the signed-in user
+		mock.ExpectQuery(`SELECT user_id, household_id FROM bills WHERE id`).
+			WithArgs(billID).
+			WillReturnRows(sqlmock.NewRows([]string{"user_id", "household_id"}).AddRow(userID, nil))
+
 		// Fetch the bill (with debt_account_id and category join)
 		mock.ExpectQuery(`FROM bills b`).
 			WithArgs(billID).
@@ -297,7 +307,7 @@ func TestMarkBillPaid_WithDebtDecrease(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": billID})
 	rr := httptest.NewRecorder()
 
-	MarkBillPaid(rr, req)
+	MarkBillPaid(rr, signedInAs(req, userID))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -330,7 +340,7 @@ func TestDeleteBill(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": billID})
 	rr := httptest.NewRecorder()
 
-	DeleteBill(rr, req)
+	DeleteBill(rr, asCaller(req))
 
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("expected 204, got %d: %s", rr.Code, rr.Body.String())
@@ -352,7 +362,7 @@ func TestDeleteBill_NotFound(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": billID})
 	rr := httptest.NewRecorder()
 
-	DeleteBill(rr, req)
+	DeleteBill(rr, asCaller(req))
 
 	if rr.Code != http.StatusNotFound {
 		t.Fatalf("expected 404, got %d: %s", rr.Code, rr.Body.String())

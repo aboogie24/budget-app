@@ -15,9 +15,8 @@ import (
 //   - Month-over-month totals (current vs previous)
 //   - Daily spending for the requested month
 func GetSpendingInsights(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -193,9 +192,8 @@ func GetSpendingInsights(w http.ResponseWriter, r *http.Request) {
 
 // GetTopMerchants returns the top spending categories (used as a quick "top merchants" view).
 func GetTopMerchants(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 

@@ -34,7 +34,7 @@ func TestWithBankLinkGate_BlocksFreeAtCap(t *testing.T) {
 	})
 	req := httptest.NewRequest(http.MethodGet, "/link_token?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
-	h(rr, req)
+	h(rr, asCaller(req))
 	if called {
 		t.Fatal("next handler must not run when Free bank cap is hit")
 	}
@@ -68,7 +68,7 @@ func TestWithBankLinkGate_AllowsUnderCap(t *testing.T) {
 	})
 	req := httptest.NewRequest(http.MethodGet, "/link_token?user_id="+userID, nil)
 	rr := httptest.NewRecorder()
-	h(rr, req)
+	h(rr, asCaller(req))
 	if !called {
 		t.Fatal("expected next handler")
 	}
