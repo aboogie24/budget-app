@@ -25,6 +25,10 @@ func main() {
 	// Start background recurring transaction processor (runs daily).
 	handlers.StartRecurringTicker()
 
+	// Keep polled bank connections (SimpleFIN) fresh in the background so the
+	// app reads stored data instead of waiting on the bridge.
+	handlers.StartBankSyncTicker()
+
 	// Rate limiter: 120 requests per minute per IP, burst of 20.
 	limiter := middleware.NewRateLimiter(120, 20, time.Minute)
 
