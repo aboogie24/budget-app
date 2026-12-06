@@ -1,6 +1,8 @@
 import React from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
+import { View } from 'react-native';
 import { gradients } from '@/utils/design-system';
+import { useIsWideWeb, web } from '@/utils/webLayout';
 
 interface GradientBackgroundProps {
   children: React.ReactNode;
@@ -29,6 +31,12 @@ export default function GradientBackground({
   style,
 }: GradientBackgroundProps) {
   const gradientColors = customColors || gradients[variant];
+  const wideWeb = useIsWideWeb();
+
+  // The wide-screen web layout uses one flat page colour behind every screen.
+  if (wideWeb) {
+    return <View style={[{ flex: 1, backgroundColor: web.bg }, style]}>{children}</View>;
+  }
 
   return (
     <LinearGradient

@@ -2,13 +2,16 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import { useIsWideWeb } from '@/utils/webLayout';
 
 export default function TabLayout() {
+  // In a wide browser window the sidebar (WebShell) is the navigation, so the tab bar is hidden.
+  const wideWeb = useIsWideWeb();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
+        tabBarStyle: wideWeb ? { display: 'none' } : {
           backgroundColor: '#120a2c',
           borderTopColor: 'rgba(255,255,255,0.08)',
           height: 70,

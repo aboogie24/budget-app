@@ -18,6 +18,8 @@ import { IntroBrandMark } from '@/components/intro-BrandMark';
 import { IntroPrimaryButton } from '@/components/intro-PrimaryButton';
 import { IntroSocialButton, type SocialProvider } from '@/components/intro-SocialButton';
 import { IntroErrorBanner } from '@/components/intro-ErrorBanner';
+import WebIntro from '@/components/web/WebIntro';
+import { useIsWideWeb } from '@/utils/webLayout';
 
 const GOOGLE_CLIENT_IDS = {
   iosClientId: Constants.expoConfig?.extra?.GOOGLE_IOS_CLIENT_ID ?? '',
@@ -40,6 +42,7 @@ export default function IntroScreen() {
   const [appleAvailable, setAppleAvailable] = useState(false);
 
   const inFlight = active !== null;
+  const wideWeb = useIsWideWeb();
 
   const [googleRequest, googleResponse, promptGoogleAsync] = Google.useIdTokenAuthRequest({
     ...GOOGLE_CLIENT_IDS,
@@ -183,6 +186,11 @@ export default function IntroScreen() {
     'google',
   ];
   const hasSocial = socialProviders.length > 0;
+
+  // In a browser the first page is a full landing page: what the app is, and the two ways in.
+  if (wideWeb) {
+    return <WebIntro onRegister={() => router.push('/register')} onLogin={() => router.push('/login')} />;
+  }
 
   return (
     <IntroSplash>

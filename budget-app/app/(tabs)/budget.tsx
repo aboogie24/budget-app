@@ -1,3 +1,5 @@
+import WebBudgets from '@/components/web/WebBudgets';
+import { useIsWideWeb } from '@/utils/webLayout';
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   View,
@@ -1067,7 +1069,7 @@ const BudgetHeroSummary = ({
    MAIN BUDGET SCREEN
    ==================================================================== */
 
-export default function BudgetScreen() {
+function BudgetScreenPhone() {
   const router = useRouter();
   const [mergedCategories, setMergedCategories] = useState<CategoryData[]>([]);
   const [type, setType] = useState<'expense' | 'income'>('expense');
@@ -2042,3 +2044,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 });
+
+/** The budgets table in a wide browser window, the app's own screen everywhere else. */
+export default function BudgetScreen() {
+  return useIsWideWeb() ? <WebBudgets /> : <BudgetScreenPhone />;
+}

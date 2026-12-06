@@ -1,4 +1,5 @@
 // app/_layout.tsx
+import WebShell from '../components/web/WebShell';
 import { Slot, useRouter, usePathname } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
@@ -127,7 +128,9 @@ export default function AppLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
         <ErrorBoundary>
-          <Slot />
+          <WebShell>
+            <Slot />
+          </WebShell>
         </ErrorBoundary>
       </ThemeProvider>
     </GestureHandlerRootView>
