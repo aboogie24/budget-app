@@ -1,3 +1,5 @@
+import WebTransactions from '@/components/web/WebTransactions';
+import { useIsWideWeb } from '@/utils/webLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -145,7 +147,7 @@ const amountColorFor = (t: Tx): string =>
 const amountTextFor = (t: Tx): string =>
   (t.type === 'transfer' ? '' : t.type === 'income' ? '+' : '-') + money(t.amount);
 
-export default function TransactionList() {
+function TransactionListPhone() {
   const router = useRouter();
   // Optional filters — when navigated to from a budget category or a calendar day.
   const params = useLocalSearchParams<{
@@ -1119,3 +1121,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+/** The table in a wide browser window, the app's own list everywhere else. */
+export default function TransactionList() {
+  const wideWeb = useIsWideWeb();
+  const params = useLocalSearchParams<{ category_id?: string; date?: string }>();
+  return wideWeb ? <WebTransactions categoryId={params.category_id} date={params.date} /> : <TransactionListPhone />;
+}
