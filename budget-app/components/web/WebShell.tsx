@@ -28,6 +28,13 @@ const NAV: NavItem[] = [
 /** Pages shown without the sidebar: signed-out pages and first-run setup. */
 const BARE_PREFIXES = ['/intro', '/login', '/register', '/onboarding', '/household-setup', '/welcome'];
 
+/** Pages that have a wide layout of their own and use the full width beside the sidebar. */
+const WEB_PAGES = ['/dashboard', '/transaction/list', '/budget', '/accounts', '/bills', '/goals'];
+
+export function hasWebPage(pathname: string | null | undefined): boolean {
+  return !!pathname && WEB_PAGES.includes(pathname);
+}
+
 /** Pages laid out as a single phone-width column. */
 const NARROW_PREFIXES = ['/login', '/register', '/onboarding', '/household-setup'];
 
@@ -119,7 +126,14 @@ export default function WebShell({ children }: { children: React.ReactNode }) {
           <Text style={styles.addButtonText}>Add transaction</Text>
         </Pressable>
       </View>
-      <View style={styles.page}>{children}</View>
+      {hasWebPage(pathname) ? (
+        <View style={styles.page}>{children}</View>
+      ) : (
+        // A page without a wide layout of its own keeps its phone layout, in a readable column.
+        <View style={[styles.page, styles.columnFrame]}>
+          <View style={styles.column}>{children}</View>
+        </View>
+      )}
     </View>
   );
 }
@@ -158,6 +172,8 @@ const styles = StyleSheet.create({
   },
   addButtonText: { color: '#fff', fontSize: 14, fontWeight: '500' },
   page: { flex: 1, minWidth: 0 },
+  columnFrame: { alignItems: 'center', backgroundColor: web.bg },
+  column: { flex: 1, width: '100%', maxWidth: 760 },
   narrowFrame: { flex: 1, backgroundColor: web.bg, alignItems: 'center' },
   narrowColumn: { flex: 1, width: '100%', maxWidth: 480 },
 });

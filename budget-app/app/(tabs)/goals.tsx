@@ -1,3 +1,5 @@
+import WebGoals from '@/components/web/WebGoals';
+import { useIsWideWeb } from '@/utils/webLayout';
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
@@ -378,7 +380,7 @@ function GoalsSkeleton() {
 // ══════════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ══════════════════════════════════════════════════════════════
-export default function FinancesScreen() {
+function FinancesScreenPhone() {
   const router = useRouter();
 
   // ── State ──
@@ -1527,3 +1529,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
 });
+
+/** Goals and debts as tables in a wide browser window, the app's own finance screen everywhere else. */
+export default function FinancesScreen() {
+  return useIsWideWeb() ? <WebGoals /> : <FinancesScreenPhone />;
+}

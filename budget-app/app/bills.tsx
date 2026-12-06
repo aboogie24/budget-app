@@ -1,3 +1,5 @@
+import WebBills from '@/components/web/WebBills';
+import { useIsWideWeb } from '@/utils/webLayout';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
@@ -426,7 +428,7 @@ function OptionSheet({
 }
 
 /* ---- Main Screen ---- */
-export default function BillsScreen() {
+function BillsScreenPhone() {
   const [bills, setBills] = useState<Bill[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadedOnce, setLoadedOnce] = useState(false);
@@ -1864,3 +1866,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+/** The bills table in a wide browser window, the app's own screen everywhere else. */
+export default function BillsScreen() {
+  return useIsWideWeb() ? <WebBills /> : <BillsScreenPhone />;
+}

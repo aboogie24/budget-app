@@ -1,3 +1,5 @@
+import WebAccounts from '@/components/web/WebAccounts';
+import { useIsWideWeb } from '@/utils/webLayout';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
@@ -179,7 +181,7 @@ const AccountSectionCard = ({
   );
 };
 
-export default function AccountsScreen() {
+function AccountsScreenPhone() {
   const router = useRouter();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -803,3 +805,8 @@ const styles = StyleSheet.create({
     color: colors.primary2,
   },
 });
+
+/** The accounts table in a wide browser window, the app's own screen everywhere else. */
+export default function AccountsScreen() {
+  return useIsWideWeb() ? <WebAccounts /> : <AccountsScreenPhone />;
+}
