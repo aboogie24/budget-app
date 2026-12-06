@@ -21,6 +21,7 @@ func main() {
 	routes.SetupRoutes(r)
 	routes.MountC026(r)
 	routes.MountC031(r)
+	routes.MountMCP(r)
 
 	// Start background recurring transaction processor (runs daily).
 	handlers.StartRecurringTicker()
