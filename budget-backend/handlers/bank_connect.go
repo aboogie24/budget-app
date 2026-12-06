@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 
 	"github.com/aboogie/budget-backend/db"
 	"github.com/aboogie/budget-backend/internal/bankprovider"
@@ -131,6 +132,9 @@ func SyncBankAccount(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// syncAllConcurrency caps how many linked accounts sync at the same time.
+const syncAllConcurrency = 4
+
 // SyncAllBankAccounts iterates every linked account for the user and
 // dispatches each to its provider for transaction sync. Errors on individual
 // accounts are logged and skipped so one bad account doesn't fail the batch.
@@ -204,24 +208,46 @@ func SyncAllBankAccounts(w http.ResponseWriter, r *http.Request) {
 		accounts = append(accounts, acct)
 	}
 
+	// Plaid still syncs via its dedicated /auth/plaid/sync handler — the
+	// provider stub returns an error. Skip it here to keep the response clean.
+	syncable := accounts[:0]
 	for _, acct := range accounts {
-		// Plaid still syncs via its dedicated /auth/plaid/sync handler — the
-		// provider stub returns an error. Skip it here to keep the response clean.
-		if acct.Provider == "plaid" {
-			continue
+		if acct.Provider != "plaid" {
+			syncable = append(syncable, acct)
 		}
-		provider := bankprovider.GetProvider(acct.Provider)
-		synced, syncErr := provider.SyncTransactions(dbClient.Conn, acct)
-		res := result{AccountID: acct.ID, Provider: acct.Provider, Synced: synced}
-		if syncErr != nil {
-			recordSyncFailure(dbClient.Conn, acct.ID, acct.Provider, syncErr)
-			log.Printf("sync-all: account %s (provider=%s) error: %v", acct.ID, acct.Provider, syncErr)
-			res.Error = syncErr.Error()
-		} else {
-			totalSynced += synced
-			perProvider[acct.Provider] += synced
+	}
+
+	// Each connection's sync is dominated by waiting on its provider, so run
+	// them side by side (bounded, to stay polite to the DB pool and the
+	// providers) instead of making the caller wait for the sum of them.
+	results = make([]result, len(syncable))
+	sem := make(chan struct{}, syncAllConcurrency)
+	var wg sync.WaitGroup
+	for i, acct := range syncable {
+		wg.Add(1)
+		go func(i int, acct bankprovider.LinkedAccount) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			provider := bankprovider.GetProvider(acct.Provider)
+			synced, syncErr := provider.SyncTransactions(dbClient.Conn, acct)
+			res := result{AccountID: acct.ID, Provider: acct.Provider, Synced: synced}
+			if syncErr != nil {
+				recordSyncFailure(dbClient.Conn, acct.ID, acct.Provider, syncErr)
+				log.Printf("sync-all: account %s (provider=%s) error: %v", acct.ID, acct.Provider, syncErr)
+				res.Error = syncErr.Error()
+			}
+			results[i] = res // each goroutine owns its own slot
+		}(i, acct)
+	}
+	wg.Wait()
+
+	for _, res := range results {
+		if res.Error == "" {
+			totalSynced += res.Synced
+			perProvider[res.Provider] += res.Synced
 		}
-		results = append(results, res)
 	}
 
 	// After syncing, link up any internal transfers (matching inflow+outflow

@@ -25,14 +25,51 @@ func NewSimpleFINProvider() *SimpleFINProvider { return &SimpleFINProvider{} }
 func (s *SimpleFINProvider) Name() string { return "simplefin" }
 
 // The bridge recommends transaction requests stay within 45 days ("in the
-// future, this may be capped"), so routine syncs use one day inside that.
-// Upserts dedupe on external id, so the rolling window is itself the overlap
-// that catches late-posting transactions.
+// future, this may be capped"), so a sync with no recorded previous sync uses
+// one day inside that. Upserts dedupe on external id, so re-reading days that
+// were already stored is harmless.
 const simplefinRoutineLookbackDays = 44
 
 // simplefinGapOverlapDays extends a gap-recovery window a few days past the
 // newest stored transaction, per SimpleFIN's own guidance to overlap ranges.
 const simplefinGapOverlapDays = 5
+
+// simplefinIncrementalOverlapDays is how far before the previous successful
+// sync an incremental sync reaches. Pending transactions can take several
+// days to post (and change amount/description when they do), so the overlap
+// re-reads that settling period. It is also the smallest window ever asked for.
+const simplefinIncrementalOverlapDays = 10
+
+// simplefinLookbackDays decides how many days of transactions to request.
+//
+//   - lastSynced set: this connection has synced before, so only the days
+//     since then plus the settling overlap are needed. This is the routine
+//     case and keeps the bridge response (and the upsert loop) small.
+//   - lastSynced nil, newest nil: first sync for the user — full history, one
+//     day inside the bridge's hard 90-day cap.
+//   - lastSynced nil, newest set: a connection from before last_synced_at
+//     existed (or a second connection for the same user) — the 44-day routine
+//     window, extended if the newest stored row is older than that.
+//
+// The result is always within [simplefinIncrementalOverlapDays, 89].
+func simplefinLookbackDays(lastSynced, newest *time.Time, now time.Time) int {
+	maxDays := transactionLookbackDays - 1
+	if lastSynced != nil {
+		since := int(math.Ceil(now.Sub(*lastSynced).Hours() / 24))
+		if since < 0 {
+			since = 0
+		}
+		return min(since+simplefinIncrementalOverlapDays, maxDays)
+	}
+	if newest == nil {
+		return maxDays
+	}
+	lookback := simplefinRoutineLookbackDays
+	if stale := int(now.Sub(*newest).Hours()/24) + simplefinGapOverlapDays; stale > lookback {
+		lookback = min(stale, maxDays)
+	}
+	return lookback
+}
 
 // SyncTransactions pulls transactions for every account behind the SimpleFIN
 // connection and upserts them, running the deterministic categorizer inline —
@@ -42,22 +79,25 @@ func (s *SimpleFINProvider) SyncTransactions(conn *sql.DB, account LinkedAccount
 		return 0, fmt.Errorf("simplefin: linked account has no access url")
 	}
 
-	// Routine syncs stay inside the bridge's recommended 45-day range. The
-	// FIRST sync (no rows yet) pulls the full history — one day inside the
-	// bridge's hard 90-day cap. If the account sat dormant longer than the
-	// routine window, extend back to just before the newest stored row so no
-	// gap opens between syncs.
-	lookback := simplefinRoutineLookbackDays
-	var newest sql.NullTime
+	// A scan error here (e.g. the last_synced_at migration has not run yet)
+	// just leaves lastSynced nil, which falls back to the wider window.
+	var lastSyncedAt, newestTx sql.NullTime
+	_ = conn.QueryRow(`
+		SELECT last_synced_at FROM linked_accounts WHERE id = $1
+	`, account.ID).Scan(&lastSyncedAt)
 	_ = conn.QueryRow(`
 		SELECT MAX(date) FROM transactions WHERE user_id = $1 AND source = 'simplefin'
-	`, account.UserID).Scan(&newest)
-	if !newest.Valid {
-		lookback = transactionLookbackDays - 1
-	} else if stale := int(time.Since(newest.Time).Hours()/24) + simplefinGapOverlapDays; stale > lookback {
-		lookback = min(stale, transactionLookbackDays-1)
+	`, account.UserID).Scan(&newestTx)
+	var lastSynced, newest *time.Time
+	if lastSyncedAt.Valid {
+		lastSynced = &lastSyncedAt.Time
 	}
-	start := time.Now().AddDate(0, 0, -lookback)
+	if newestTx.Valid {
+		newest = &newestTx.Time
+	}
+	syncStarted := time.Now()
+	lookback := simplefinLookbackDays(lastSynced, newest, syncStarted)
+	start := syncStarted.AddDate(0, 0, -lookback)
 	set, err := simplefin.FetchAccounts(account.AccessToken, start, false)
 	if err != nil {
 		return 0, fmt.Errorf("simplefin fetch accounts: %w", err)
@@ -65,6 +105,12 @@ func (s *SimpleFINProvider) SyncTransactions(conn *sql.DB, account LinkedAccount
 	for _, e := range append(set.Errors, set.ErrList...) {
 		log.Printf("simplefin: bridge warning: %s", e)
 	}
+
+	type resolution struct {
+		catID, conf string
+		ruleID      *string
+	}
+	resolved := map[string]resolution{}
 
 	synced := 0
 	for _, acct := range set.Accounts {
@@ -95,11 +141,20 @@ func (s *SimpleFINProvider) SyncTransactions(conn *sql.DB, account LinkedAccount
 
 			merchantNorm := categories.NormalizeMerchant(tx.Description, "")
 			var resolvedCatID, matchConfidence, matchedRuleID *string
-			catID, conf, ruleID, resolveErr := categories.ResolveCategory(
-				conn, account.UserID, account.HouseholdID, merchantNorm, nil)
-			if resolveErr != nil {
-				log.Printf("simplefin: category resolve error (non-fatal): %v", resolveErr)
+			// The resolver's answer depends only on the merchant within one
+			// sync, and merchants repeat heavily, so resolve each one once.
+			res, cached := resolved[merchantNorm]
+			if !cached {
+				var resolveErr error
+				res.catID, res.conf, res.ruleID, resolveErr = categories.ResolveCategory(
+					conn, account.UserID, account.HouseholdID, merchantNorm, nil)
+				if resolveErr != nil {
+					log.Printf("simplefin: category resolve error (non-fatal): %v", resolveErr)
+				} else {
+					resolved[merchantNorm] = res
+				}
 			}
+			catID, conf, ruleID := res.catID, res.conf, res.ruleID
 			if catID != "" {
 				resolvedCatID = &catID
 			}
@@ -154,7 +209,17 @@ func (s *SimpleFINProvider) SyncTransactions(conn *sql.DB, account LinkedAccount
 		}
 	}
 
-	log.Printf("simplefin: synced %d transactions for linked account %s", synced, account.ID)
+	// Record the sync so the next one only asks for what is new. Stamped with
+	// the time the fetch began, so nothing posted mid-sync falls in a gap.
+	if account.ID != "" {
+		if _, err := conn.Exec(`
+			UPDATE linked_accounts SET last_synced_at = $1 WHERE id = $2
+		`, syncStarted.UTC(), account.ID); err != nil {
+			log.Printf("simplefin: could not record last_synced_at for %s: %v", account.ID, err)
+		}
+	}
+
+	log.Printf("simplefin: synced %d transactions (%d-day window) for linked account %s", synced, lookback, account.ID)
 	return synced, nil
 }
 
