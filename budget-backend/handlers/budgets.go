@@ -34,10 +34,11 @@ func CreateBudget(w http.ResponseWriter, r *http.Request) {
 		validationError(w, "Amount must be greater than zero")
 		return
 	}
-	if budget.UserID == "" {
-		validationError(w, "User ID is required")
+	actor, ok := actingUser(w, r, budget.UserID)
+	if !ok {
 		return
 	}
+	budget.UserID = actor
 	if !isValidBudgetType(budget.Type) {
 		validationError(w, "Type must be 'income' or 'expense'")
 		return
@@ -100,7 +101,10 @@ func CreateBudget(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetBudgetsByUser(w http.ResponseWriter, r *http.Request) {
-	userID := mux.Vars(r)["user_id"]
+	userID, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
 	UserUUID, err := uuid.FromString(userID)
 	monthStr := r.URL.Query().Get("month")
 	yearStr := r.URL.Query().Get("year")
@@ -212,10 +216,11 @@ func UpdateBudget(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
-	if budget.UserID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	actor, ok := actingUser(w, r, budget.UserID)
+	if !ok {
 		return
 	}
+	budget.UserID = actor
 	budget.UpdatedAt = time.Now()
 	if budget.Frequency == "" {
 		budget.Frequency = "monthly"
@@ -285,6 +290,14 @@ func GetBudgetByID(w http.ResponseWriter, r *http.Request) {
 	}
 	defer dbClient.Close()
 
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
+	if !ownershipCheck(w, dbClient.Raw(), "budgets", budgetID, actor) {
+		return
+	}
+
 	var b struct {
 		ID          string  `json:"id"`
 		UserID      string  `json:"user_id"`
@@ -345,7 +358,10 @@ func dropEmptyKey(m map[string]float64) map[string]float64 {
 // GetBudgetSummary returns budget-vs-actual spending per category for a
 // given month/year. One endpoint replaces three separate frontend calls.
 func GetBudgetSummary(w http.ResponseWriter, r *http.Request) {
-	userID := mux.Vars(r)["user_id"]
+	userID, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
 	monthStr := r.URL.Query().Get("month")
 	yearStr := r.URL.Query().Get("year")
 	month, _ := strconv.Atoi(monthStr)
@@ -1064,9 +1080,8 @@ func GetBudgetSummary(w http.ResponseWriter, r *http.Request) {
 
 func DeleteBudget(w http.ResponseWriter, r *http.Request) {
 	id := mux.Vars(r)["id"]
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -1111,10 +1126,11 @@ func UpdateBudgetAmount(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
-	if req.UserID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	actor, ok := actingUser(w, r, req.UserID)
+	if !ok {
 		return
 	}
+	req.UserID = actor
 	if req.Amount <= 0 {
 		validationError(w, "Amount must be greater than zero")
 		return

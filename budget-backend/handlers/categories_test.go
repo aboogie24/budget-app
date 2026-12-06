@@ -14,10 +14,18 @@ import (
 	"github.com/gorilla/mux"
 )
 
+// testCategoryOwner is the signed-in user in the category tests.
+const testCategoryOwner = "11111111-1111-1111-1111-111111111111"
+
 func TestCreateCategory_ValidCreation(t *testing.T) {
 	categoryID := uuid.Must(uuid.NewV4())
 
 	withCategoriesMockDB(t, func(mock sqlmock.Sqlmock) {
+		// The new category is filed under the signed-in user: household lookup for them
+		mock.ExpectQuery(`SELECT household_id FROM household_members`).
+			WithArgs(testCategoryOwner).
+			WillReturnError(sql.ErrNoRows)
+
 		// INSERT category
 		mock.ExpectExec(`INSERT INTO categories`).
 			WillReturnResult(sqlmock.NewResult(0, 1))
@@ -35,7 +43,7 @@ func TestCreateCategory_ValidCreation(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CreateCategory(rr, req)
+	CreateCategory(rr, signedInAs(req, testCategoryOwner))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -68,7 +76,7 @@ func TestCreateCategory_MissingRequired(t *testing.T) {
 			req.Header.Set("Content-Type", "application/json")
 			rr := httptest.NewRecorder()
 
-			CreateCategory(rr, req)
+			CreateCategory(rr, signedInAs(req, testCategoryOwner))
 
 			if rr.Code != http.StatusBadRequest {
 				t.Fatalf("expected 400, got %d: %s", rr.Code, rr.Body.String())
@@ -91,7 +99,7 @@ func TestCreateCategory_InvalidType(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	CreateCategory(rr, req)
+	CreateCategory(rr, signedInAs(req, testCategoryOwner))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)
@@ -200,7 +208,7 @@ func TestGetCategoriesByUserID_Handler(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"user_id": userID})
 	rr := httptest.NewRecorder()
 
-	GetCategoriesByUserID(rr, req)
+	GetCategoriesByUserID(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -220,6 +228,11 @@ func TestUpdateCategory_SuccessfulUpdate(t *testing.T) {
 	categoryID := uuid.Must(uuid.NewV4())
 
 	withCategoriesMockDB(t, func(mock sqlmock.Sqlmock) {
+		// Access check: the category belongs to the signed-in user
+		mock.ExpectQuery(`SELECT user_id::text FROM categories WHERE id`).
+			WithArgs(categoryID).
+			WillReturnRows(sqlmock.NewRows([]string{"user_id"}).AddRow(testCategoryOwner))
+
 		// UPDATE query
 		mock.ExpectExec(`UPDATE categories`).
 			WillReturnResult(sqlmock.NewResult(0, 1))
@@ -240,7 +253,7 @@ func TestUpdateCategory_SuccessfulUpdate(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": categoryID.String()})
 	rr := httptest.NewRecorder()
 
-	UpdateCategory(rr, req)
+	UpdateCategory(rr, signedInAs(req, testCategoryOwner))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -258,7 +271,7 @@ func TestUpdateCategory_InvalidID(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": "invalid-uuid"})
 	rr := httptest.NewRecorder()
 
-	UpdateCategory(rr, req)
+	UpdateCategory(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)
@@ -269,6 +282,11 @@ func TestDeleteCategory_SuccessfulDelete(t *testing.T) {
 	categoryID := uuid.Must(uuid.NewV4())
 
 	withCategoriesMockDB(t, func(mock sqlmock.Sqlmock) {
+		// Access check: the category belongs to the signed-in user
+		mock.ExpectQuery(`SELECT user_id::text FROM categories WHERE id`).
+			WithArgs(categoryID).
+			WillReturnRows(sqlmock.NewRows([]string{"user_id"}).AddRow(testCategoryOwner))
+
 		// Child-count guard — no subcategories
 		mock.ExpectQuery(`SELECT COUNT\(\*\) FROM categories WHERE parent_id`).
 			WithArgs(categoryID).
@@ -284,7 +302,7 @@ func TestDeleteCategory_SuccessfulDelete(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": categoryID.String()})
 	rr := httptest.NewRecorder()
 
-	DeleteCategory(rr, req)
+	DeleteCategory(rr, signedInAs(req, testCategoryOwner))
 
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("expected 204, got %d: %s", rr.Code, rr.Body.String())
@@ -296,7 +314,7 @@ func TestDeleteCategory_InvalidID(t *testing.T) {
 	req = mux.SetURLVars(req, map[string]string{"id": "invalid-uuid"})
 	rr := httptest.NewRecorder()
 
-	DeleteCategory(rr, req)
+	DeleteCategory(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)
@@ -321,7 +339,7 @@ func TestGetCategories_ValidType(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/categories?type=expense", nil)
 	rr := httptest.NewRecorder()
 
-	GetCategories(rr, req)
+	GetCategories(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
@@ -332,7 +350,7 @@ func TestGetCategories_InvalidType(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/categories?type=invalid", nil)
 	rr := httptest.NewRecorder()
 
-	GetCategories(rr, req)
+	GetCategories(rr, asCaller(req))
 
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", rr.Code)

@@ -58,7 +58,7 @@ func TestListDebts_PersonalOnly(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/debts?user_id="+url.QueryEscape(userID), nil)
 	rr := httptest.NewRecorder()
 
-	ListDebts(rr, req)
+	ListDebts(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)
@@ -95,7 +95,7 @@ func TestListSavingsGoals_WithHousehold(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/savings-goals?user_id="+url.QueryEscape(userID), nil)
 	rr := httptest.NewRecorder()
 
-	ListSavingsGoals(rr, req)
+	ListSavingsGoals(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)
@@ -115,14 +115,14 @@ func TestListDebts_MissingUserID(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/debts", nil)
 	rr := httptest.NewRecorder()
 
-	ListDebts(rr, req)
+	ListDebts(rr, asCaller(req))
 
-	if rr.Code != http.StatusBadRequest {
-		t.Fatalf("expected 400, got %d", rr.Code)
+	if rr.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 (not signed in), got %d", rr.Code)
 	}
 
 	body := rr.Body.String()
-	if body != "Missing or invalid user_id\n" {
+	if body != "Unauthorized\n" {
 		t.Fatalf("unexpected error message: %s", body)
 	}
 }
@@ -148,7 +148,7 @@ func TestListSavingsGoals_PersonalOnly(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/savings-goals?user_id="+url.QueryEscape(userID), nil)
 	rr := httptest.NewRecorder()
 
-	ListSavingsGoals(rr, req)
+	ListSavingsGoals(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)
@@ -184,7 +184,7 @@ func TestListDebts_WithHousehold(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/debts?user_id="+url.QueryEscape(userID), nil)
 	rr := httptest.NewRecorder()
 
-	ListDebts(rr, req)
+	ListDebts(rr, asCaller(req))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rr.Code)

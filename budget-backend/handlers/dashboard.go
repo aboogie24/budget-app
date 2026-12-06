@@ -30,10 +30,7 @@ type AttentionItem struct {
 // Returns up to N (default 3) prioritized signals the user could act on now.
 // Empty array when there's nothing to flag — the frontend hides the card.
 func GetAttention(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return
@@ -268,10 +265,7 @@ type netWorthSnapshotPoint struct {
 // Upserts today's snapshot and returns the trailing window of daily totals
 // (default 30 days) for sparkline rendering.
 func RecordNetWorthSnapshot(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return

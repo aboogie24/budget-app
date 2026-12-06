@@ -105,3 +105,42 @@ func householdAccessCheck(w http.ResponseWriter, conn *sql.DB, table, resourceID
 	http.Error(w, "Forbidden", http.StatusForbidden)
 	return false
 }
+
+// categoryAccessCheck verifies the requesting user may change a category. A category someone owns
+// may be changed by its owner or by a member of the owner's household. A system category (no
+// owner) is shared by every user: allowSystem says whether this change is permitted on one.
+// Returns true if authorized, false otherwise (and writes an HTTP error).
+func categoryAccessCheck(w http.ResponseWriter, conn *sql.DB, categoryID any, userID string, allowSystem bool) bool {
+	var ownerID sql.NullString
+	err := conn.QueryRow(`SELECT user_id::text FROM categories WHERE id = $1`, categoryID).Scan(&ownerID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			http.Error(w, "Not found", http.StatusNotFound)
+		} else {
+			http.Error(w, "DB error", http.StatusInternalServerError)
+		}
+		return false
+	}
+	if !ownerID.Valid || ownerID.String == "" {
+		if allowSystem {
+			return true
+		}
+		http.Error(w, "System categories cannot be changed", http.StatusForbidden)
+		return false
+	}
+	if ownerID.String == userID {
+		return true
+	}
+	var sameHousehold bool
+	_ = conn.QueryRow(`
+		SELECT EXISTS(
+			SELECT 1 FROM household_members mine
+			JOIN household_members theirs ON theirs.household_id = mine.household_id
+			WHERE mine.user_id = $1 AND theirs.user_id = $2)
+	`, userID, ownerID.String).Scan(&sameHousehold)
+	if sameHousehold {
+		return true
+	}
+	http.Error(w, "Forbidden", http.StatusForbidden)
+	return false
+}

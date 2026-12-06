@@ -30,6 +30,7 @@ func TestUserLifecycle(t *testing.T) {
 
 	// 1. Register User 1
 	router := mux.NewRouter()
+	router.Use(signInNamedUser)
 	setupTestRoutes(router, td)
 
 	registerBody := map[string]string{
@@ -134,6 +135,7 @@ func TestBudgetLifecycle(t *testing.T) {
 	defer teardownTestDB(t, td)
 
 	router := mux.NewRouter()
+	router.Use(signInNamedUser)
 	setupTestRoutes(router, td)
 
 	// Create a test user
@@ -241,6 +243,7 @@ func TestHouseholdSharing(t *testing.T) {
 	defer teardownTestDB(t, td)
 
 	router := mux.NewRouter()
+	router.Use(signInNamedUser)
 	setupTestRoutes(router, td)
 
 	// 1. Create two users
@@ -292,6 +295,7 @@ func TestSpendingAlerts(t *testing.T) {
 	defer teardownTestDB(t, td)
 
 	router := mux.NewRouter()
+	router.Use(signInNamedUser)
 	setupTestRoutes(router, td)
 
 	// Create a test user and budget

@@ -22,10 +22,11 @@ func CompleteOnboarding(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid input", http.StatusBadRequest)
 		return
 	}
-	if req.UserID == "" {
-		validationError(w, "user_id is required")
+	actor, ok := actingUser(w, r, req.UserID)
+	if !ok {
 		return
 	}
+	req.UserID = actor
 
 	conn, err := db.New()
 	if err != nil {
@@ -72,9 +73,8 @@ func CompleteOnboarding(w http.ResponseWriter, r *http.Request) {
 // starts can avoid bouncing into the wizard after finish (anvil writes AsyncStorage).
 // GET /auth/users/me?user_id=
 func GetCurrentUser(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		validationError(w, "user_id is required")
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 

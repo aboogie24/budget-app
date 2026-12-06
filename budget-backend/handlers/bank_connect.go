@@ -56,10 +56,7 @@ type syncBankRequest struct {
 // delegates the sync to the appropriate provider implementation.
 // POST /auth/bank/sync
 func SyncBankAccount(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return
@@ -140,10 +137,7 @@ const syncAllConcurrency = 4
 // accounts are logged and skipped so one bad account doesn't fail the batch.
 // POST /auth/bank/sync-all
 func SyncAllBankAccounts(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return
@@ -276,10 +270,7 @@ func SyncAllBankAccounts(w http.ResponseWriter, r *http.Request) {
 // POST /auth/transactions/detect-transfers — runs the transfer-pair detector
 // over the user's existing transactions. Idempotent: only pairs unpaired rows.
 func DetectTransfers(w http.ResponseWriter, r *http.Request) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return

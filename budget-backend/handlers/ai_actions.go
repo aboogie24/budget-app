@@ -141,10 +141,7 @@ func jsonQuote(s string) string {
 
 // requireUserID extracts the caller's user id from header or auth context.
 func requireUserID(w http.ResponseWriter, r *http.Request) (string, bool) {
-	userID := r.Header.Get("X-User-ID")
-	if userID == "" {
-		userID, _ = getUserIDFromRequest(r)
-	}
+	userID := actorID(r)
 	if userID == "" {
 		http.Error(w, "Missing user ID", http.StatusUnauthorized)
 		return "", false

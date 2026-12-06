@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"database/sql"
+	"github.com/gorilla/mux"
 	"net/http"
+	"strings"
 
 	"github.com/aboogie/budget-backend/middleware"
 )
@@ -50,4 +52,35 @@ func requireHouseholdMember(w http.ResponseWriter, conn *sql.DB, householdID, us
 		return false
 	}
 	return true
+}
+
+// actorID returns the signed-in user's id, or "" when the request is not signed in. It reads only
+// what the sign-in itself established (RequireAuth's context value, a Bearer token or the session
+// cookie), never a header, query parameter or body field a caller could set.
+func actorID(r *http.Request) string {
+	return middleware.AuthenticatedUserID(r)
+}
+
+// actingUser returns the user a request acts as: always the signed-in user.
+//
+// Handlers must take the acting user from here and from nowhere else. Clients still send their
+// own id as user_id (path, query string or body), so those stay accepted, but every user_id the
+// request names — the {user_id} path variable, ?user_id=, and any body values passed in
+// bodyClaims — has to be the signed-in user's own. One that is not gets 403; a request that is
+// not signed in gets 401. A missing user_id is fine: the signed-in user is used.
+func actingUser(w http.ResponseWriter, r *http.Request, bodyClaims ...string) (string, bool) {
+	uid := actorID(r)
+	if uid == "" {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return "", false
+	}
+	claims := append([]string{mux.Vars(r)["user_id"]}, r.URL.Query()["user_id"]...)
+	claims = append(claims, bodyClaims...)
+	for _, claimed := range claims {
+		if claimed = strings.TrimSpace(claimed); claimed != "" && claimed != uid {
+			http.Error(w, "user_id does not match authenticated user", http.StatusForbidden)
+			return "", false
+		}
+	}
+	return uid, true
 }

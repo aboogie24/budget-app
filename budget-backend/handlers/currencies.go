@@ -36,9 +36,8 @@ func GetSupportedCurrencies(w http.ResponseWriter, r *http.Request) {
 func GetUserCurrency(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "Missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
@@ -104,10 +103,11 @@ func SetUserCurrency(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.UserID == "" {
-		http.Error(w, "User ID is required", http.StatusBadRequest)
+	actor, ok := actingUser(w, r, req.UserID)
+	if !ok {
 		return
 	}
+	req.UserID = actor
 
 	dbClient, err := db.New()
 	if err != nil {

@@ -22,10 +22,15 @@ func RegisterPushToken(w http.ResponseWriter, r *http.Request) {
 		Token    string `json:"token"`
 		Platform string `json:"platform"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.UserID == "" || body.Token == "" {
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Token == "" {
 		http.Error(w, "invalid body: user_id and token required", http.StatusBadRequest)
 		return
 	}
+	actor, ok := actingUser(w, r, body.UserID)
+	if !ok {
+		return
+	}
+	body.UserID = actor
 	if body.Platform == "" {
 		body.Platform = "expo"
 	}
@@ -69,6 +74,10 @@ func UnregisterPushToken(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid body: token required", http.StatusBadRequest)
 		return
 	}
+	actor, ok := actingUser(w, r)
+	if !ok {
+		return
+	}
 
 	client, err := pushDBFactory()
 	if err != nil {
@@ -77,7 +86,7 @@ func UnregisterPushToken(w http.ResponseWriter, r *http.Request) {
 	}
 	defer client.Close()
 
-	_, err = client.Exec(`DELETE FROM push_tokens WHERE token = $1`, body.Token)
+	_, err = client.Exec(`DELETE FROM push_tokens WHERE token = $1 AND user_id = $2`, body.Token, actor)
 	if err != nil {
 		log.Printf("UnregisterPushToken error: %v", err)
 		http.Error(w, "delete error", http.StatusInternalServerError)
@@ -94,10 +103,15 @@ func UpdatePushPreference(w http.ResponseWriter, r *http.Request) {
 		UserID  string `json:"user_id"`
 		Enabled *bool  `json:"enabled"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.UserID == "" || body.Enabled == nil {
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Enabled == nil {
 		http.Error(w, "invalid body: user_id and enabled required", http.StatusBadRequest)
 		return
 	}
+	actor, ok := actingUser(w, r, body.UserID)
+	if !ok {
+		return
+	}
+	body.UserID = actor
 
 	client, err := pushDBFactory()
 	if err != nil {
@@ -122,9 +136,8 @@ func UpdatePushPreference(w http.ResponseWriter, r *http.Request) {
 // GetPushPreference returns whether push notifications are enabled for a user.
 // GET /auth/push-preference?user_id=...
 func GetPushPreference(w http.ResponseWriter, r *http.Request) {
-	userID := r.URL.Query().Get("user_id")
-	if userID == "" {
-		http.Error(w, "missing user_id", http.StatusBadRequest)
+	userID, ok := actingUser(w, r)
+	if !ok {
 		return
 	}
 
