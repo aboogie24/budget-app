@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { goBackOr } from '@/utils/navigation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '@/utils/apiClient';
@@ -184,7 +185,7 @@ export default function AddBudgetScreen() {
     try {
       await api.post('/auth/budgets', body);
       successHaptic();
-      router.back();
+      goBackOr(router, '/(tabs)/budget');
     } catch (err) {
       console.error('Save error', err);
       errorHaptic();

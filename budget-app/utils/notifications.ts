@@ -30,6 +30,12 @@ if (!isExpoGo) {
  * Should be called after the user is authenticated.
  */
 export async function registerForPushNotifications(): Promise<string | null> {
+  // Expo push tokens and tap handling are native-only; in a browser these
+  // APIs throw "not available on web".
+  if (Platform.OS === 'web') {
+    return null;
+  }
+
   if (isExpoGo) {
     console.log('Push notifications are not supported in Expo Go — use a development build');
     return null;
@@ -127,7 +133,7 @@ function routeFromNotificationData(router: Router, data?: Record<string, string>
  * Call this once in the root layout.
  */
 export function setupNotificationHandlers(router: Router) {
-  if (isExpoGo) {
+  if (isExpoGo || Platform.OS === 'web') {
     return () => {};
   }
 

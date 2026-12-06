@@ -16,6 +16,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { goBackOr } from '@/utils/navigation';
 import { getCurrentUser } from '../utils/storage';
 import { api } from '../utils/apiClient';
 import { v4 as uuidv4 } from 'uuid';
@@ -203,7 +204,7 @@ export default function AddTransactionScreen() {
     try {
       await api.post(`/auth/transactions`, transaction);
       successHaptic();
-      router.back();
+      goBackOr(router, '/transaction/list');
     } catch (err) {
       console.error('Error saving:', err);
       errorHaptic();
