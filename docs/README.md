@@ -62,8 +62,10 @@ wording. See [`COUPLEFLOW-AI-PLAN-STATUS.md`](plans/COUPLEFLOW-AI-PLAN-STATUS.md
 
 ## Operations
 
-- Releases: manual [Release API workflow](../.github/workflows/release-api.yml)
-  -- choose patch/minor/major; publishes image + Helm chart to GHCR
+- Releases: automatic, from the [Build workflow](../.github/workflows/build.yml).
+  Merging to main publishes the API image + Helm chart to GHCR when anything
+  under `budget-backend/` changed. Label the pull request `major`, `minor`,
+  `patch` (the default) or `skip-release` to choose the version
   (see BUILDS.md for the mobile side).
 - Deploy: `helm install budget-api oci://ghcr.io/aboogie24/budget-app/charts/budget-api`
   (bundled PostgreSQL, migrations run automatically).

@@ -1,0 +1,239 @@
+name: Build
+
+# Checks every change. On main it works out the next API version from the labels on the merged pull
+# requests, publishes the API image and the Helm chart under that version, and records it as a GitHub release.
+#
+# Versions follow vX.Y.Z. A pull request's label decides how it moves:
+#   major         v2.0.0   breaking API change (removed/renamed endpoints, changed shapes)
+#   minor         v1.3.0   something new, backwards compatible
+#   patch         v1.2.4   a fix or small change (this is what happens with no label)
+#   skip-release  nothing is published (documentation, comments)
+#
+# Only the API is released from here. If nothing under budget-backend/ changed since the last release
+# (a phone-app-only change, say), nothing is published and no version number is used.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  # A newer push replaces an unfinished check on a pull request. A release on main is never cut off half way.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/api
+
+jobs:
+  check:
+    name: Vet and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: budget-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: budget-backend/go.mod
+          cache-dependency-path: budget-backend/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Version script
+        working-directory: .
+        run: bash .github/scripts/next-version.test.sh
+
+  chart:
+    name: Helm chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint
+        run: helm lint budget-backend/chart
+      - name: Render with the defaults and with the ingress on
+        run: |
+          helm template budget-api budget-backend/chart > /dev/null
+          helm template budget-api budget-backend/chart \
+            --set ingress.enabled=true --set ingress.className=nginx \
+            --set ingress.host=api.example.com > /dev/null
+
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # Without the leading v, e.g. 1.2.3.
+      version: ${{ steps.next.outputs.version }}
+      bump: ${{ steps.next.outputs.bump }}
+      # True only on main with a version to publish.
+      publish: ${{ steps.next.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Every tag is needed to find the last version.
+          fetch-depth: 0
+      - id: next
+        # Named so that a failure anywhere in a pipe stops the step.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # On a pull request, the labels it has now.
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          # Only strict vMAJOR.MINOR.PATCH tags count, so a stray tag such as v1-test can never skew the version.
+          semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          last_tag="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E "$semver" | head -n 1 || true)"
+          if [ -n "$last_tag" ]; then last="${last_tag#v}"; else last="0.0.0"; fi
+
+          # What this change touches that the release contains: the API, its image and its chart.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            changed="$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" -- budget-backend)"
+            labels="$PR_LABELS"
+          else
+            if [ -n "$last_tag" ]; then
+              changed="$(git diff --name-only "${last_tag}..HEAD" -- budget-backend)"
+              commits="$(git rev-list "${last_tag}..HEAD" | head -n 100)"
+            else
+              changed="everything"
+              commits="$GITHUB_SHA"
+            fi
+            # On main: the labels of every pull request merged since the last release, so a merge that was
+            # queued behind another one still counts. The biggest label wins.
+            labels=""
+            for sha in $commits; do
+              found="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/pulls" --jq '.[].labels[].name' 2>/dev/null || true)"
+              labels="$labels $found"
+            done
+            # A commit left out of a release on purpose does not hold back the ones that came with it.
+            labels=" $(echo "$labels" | tr '\n' ' ') "
+            if echo "$labels" | grep -qE ' (major|minor|patch) '; then labels="$(echo "$labels" | sed 's/ skip-release / /g; s/ skip-release / /g')"; fi
+          fi
+
+          reason=""
+          if [ -z "$changed" ]; then
+            # Nothing in the API changed: no release, whatever the labels say.
+            reason="no-api-change"
+            version=""; bump="none"
+          else
+            bash .github/scripts/next-version.sh "$last" "$labels" | tee result.txt
+            version="$(grep '^version=' result.txt | cut -d= -f2)"
+            bump="$(grep '^bump=' result.txt | cut -d= -f2)"
+            if [ -z "$version" ]; then reason="skip-release"; fi
+          fi
+
+          publish=false
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ -n "$version" ]; then publish=true; fi
+          {
+            echo "version=$version"
+            echo "bump=$bump"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            if [ "$reason" = "no-api-change" ]; then
+              echo "### No release"
+              echo "Nothing under \`budget-backend/\` changed, so no API version is published. The version stays at **v$last**."
+            elif [ "$reason" = "skip-release" ]; then
+              echo "### No release"
+              echo "The \`skip-release\` label is set, so merging this publishes nothing. The version stays at **v$last**."
+            elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+              echo "### Merging this releases v$version"
+              echo "The last version is **v$last** and this is a **$bump** change, so the next one is **v$version**."
+              echo
+              echo "To change that, set one label on the pull request: \`major\`, \`minor\`, \`patch\` or \`skip-release\`. With no label it is a patch."
+            elif [ "$publish" = "true" ]; then
+              echo "### Releasing v$version"
+              echo "The last version was **v$last**; this is a **$bump** change."
+            else
+              echo "### Nothing published from this branch"
+              echo "Only main publishes. From main this would be **v$version** (a **$bump** change after **v$last**)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  image:
+    name: Image
+    needs: [check, version]
+    # Never from a pull request: only code that is on main is published.
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          # "v1.2.3" is this release; "latest" and "main" follow the branch; "sha-<commit>" names the exact commit.
+          tags: |
+            type=raw,value=v${{ needs.version.outputs.version }}
+            type=raw,value=latest
+            type=ref,event=branch
+            type=sha,prefix=sha-,format=short
+      - uses: docker/build-push-action@v6
+        with:
+          context: budget-backend
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Stamped into the /health response, so the running API can say which version it is.
+          build-args: |
+            VERSION=v${{ needs.version.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  publish-chart:
+    name: Publish chart
+    # After the image, so a chart never points at an image that does not exist yet.
+    needs: [chart, image, version]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      # Chart version = the release without the leading v; appVersion = the release tag, which the chart
+      # uses as its default image tag. So any chart version installs the image it was released with.
+      - name: Package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: helm package budget-backend/chart --version "$VERSION" --app-version "v$VERSION" -d out
+      - name: Publish
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push out/budget-api-*.tgz "oci://ghcr.io/${GITHUB_REPOSITORY,,}/charts"
+
+  release:
+    name: Release
+    # Last, so a version is only recorded once its image and chart exist. A failed build does not use up a number.
+    needs: [version, publish-chart]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Tag and write release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "API v${VERSION}" --generate-notes
