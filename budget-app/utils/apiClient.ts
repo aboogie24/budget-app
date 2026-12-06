@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { usesCookieSession } from './session';
 
 /**
  * Resolve the backend base URL, in priority order:
@@ -38,6 +39,9 @@ function resolveApiUrl(): string {
 const API_URL = resolveApiUrl();
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
+  // In a browser the sign-in is the API's HTTP-only cookie (sent by `credentials: 'include'`);
+  // no token is stored, and one left over from an older build is never sent.
+  if (usesCookieSession) return {};
   try {
     const json = await AsyncStorage.getItem('budgetAppSession');
     if (json) {

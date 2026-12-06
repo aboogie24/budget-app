@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/utils/storage';
 import { useTheme } from '@/utils/ThemeContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/utils/apiClient';
+import { signOut } from '@/utils/session';
 import { getLinkedAccountStatus } from '@/utils/api';
 import CurrencyPicker from '@/components/CurrencyPicker';
 import { Currency, getCurrencySymbol } from '@/utils/currency';
@@ -213,7 +214,7 @@ export default function SettingsScreen() {
         text: 'Log Out',
         style: 'destructive',
         onPress: async () => {
-          await AsyncStorage.removeItem('budgetAppSession');
+          await signOut(api.getBaseUrl());
           router.replace('/login');
         },
       },

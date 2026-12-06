@@ -1,4 +1,5 @@
 // components/BudgetAppLogin.tsx
+import { sessionToStore } from '@/utils/session';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -50,7 +51,7 @@ export default function BudgetAppLogin() {
 
   const completeOAuthLogin = async (data: any) => {
     const user = data.user;
-    const session = { ...user, token: data.token };
+    const session = sessionToStore(user, data.token);
     await AsyncStorage.setItem('budgetAppSession', JSON.stringify(session));
     successHaptic();
     router.replace(user.onboarding_complete ? '/(tabs)/dashboard' : '/onboarding');
@@ -61,6 +62,7 @@ export default function BudgetAppLogin() {
     try {
       setSubmitting(true);
       const response = await fetch(`${API_URL}/users/login`, {
+        credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), password }),
@@ -75,7 +77,7 @@ export default function BudgetAppLogin() {
 
       const data = await response.json();
       const user = data.user;
-      const session = { ...user, token: data.token };
+      const session = sessionToStore(user, data.token);
       await AsyncStorage.setItem('budgetAppSession', JSON.stringify(session));
       successHaptic();
       router.replace(user.onboarding_complete ? '/(tabs)/dashboard' : '/onboarding');
@@ -93,6 +95,7 @@ export default function BudgetAppLogin() {
     try {
       setSubmitting(true);
       const response = await fetch(`${API_URL}/users/oauth/google`, {
+        credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id_token: idToken }),
@@ -128,6 +131,7 @@ export default function BudgetAppLogin() {
       });
       const fullName = [credential.fullName?.givenName, credential.fullName?.familyName].filter(Boolean).join(' ');
       const response = await fetch(`${API_URL}/users/oauth/apple`, {
+        credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identity_token: credential.identityToken, email: credential.email ?? '', full_name: fullName }),
