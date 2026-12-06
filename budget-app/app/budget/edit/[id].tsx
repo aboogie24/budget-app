@@ -13,6 +13,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { goBackOr } from '@/utils/navigation';
 import { api } from '@/utils/apiClient';
 import { getCurrentUser } from '@/utils/storage';
 import { v4 as uuidv4 } from 'uuid';
@@ -200,7 +201,7 @@ export default function EditBudget() {
       };
       await api.put(`/auth/budgets/${params.id}`, body);
       successHaptic();
-      router.back();
+      goBackOr(router, '/(tabs)/budget');
     } catch (e) {
       console.error('Failed to save budget:', e);
       errorHaptic();

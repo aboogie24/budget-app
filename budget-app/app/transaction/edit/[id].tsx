@@ -17,6 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { goBackOr } from '@/utils/navigation';
 import { v4 as uuidv4 } from 'uuid';
 
 import { getCurrentUser } from '../../../utils/storage';
@@ -329,7 +330,7 @@ export default function EditTransactionScreen() {
 
       await api.put(`/auth/transactions/${transactionId}`, updatePayload);
       successHaptic();
-      router.back();
+      goBackOr(router, '/transaction/list');
     } catch (err) {
       console.error('Error saving:', err);
       errorHaptic();
@@ -346,7 +347,7 @@ export default function EditTransactionScreen() {
       await api.delete(`/auth/transactions/${transactionId}`);
       successHaptic();
       setShowDelete(false);
-      router.back();
+      goBackOr(router, '/transaction/list');
     } catch (err) {
       console.error('Error deleting:', err);
       errorHaptic();

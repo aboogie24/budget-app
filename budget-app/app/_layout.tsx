@@ -9,6 +9,11 @@ import { ThemeProvider } from '../utils/ThemeContext';
 import { onAuthFailure, ensureFreshToken, api } from '../utils/apiClient';
 import { persistOnboardingComplete } from '../utils/onboarding';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { installWebAlert } from '../utils/webAlert';
+
+// react-native-web's Alert.alert does nothing; give the web a real dialog
+// before any screen can call it. No effect on iOS/Android.
+installWebAlert();
 
 export default function AppLayout() {
   const router = useRouter();

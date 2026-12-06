@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
+import { goBackOr } from '@/utils/navigation';
 import { api } from '@/utils/apiClient';
 import { getCurrentUser } from '@/utils/storage';
 import { BackButton } from '@/components/BackButton';
@@ -348,7 +349,7 @@ export default function SharingPreferencesScreen() {
       await api.post(`/auth/sharing-preferences`, payload);
       await AsyncStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
       setSavedOk(true);
-      flashToast(() => router.back());
+      flashToast(() => goBackOr(router, '/(tabs)/settings'));
     } catch (e) {
       console.error('Failed to save sharing preferences:', e);
       setSaveError(true);

@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { goBackOr } from '@/utils/navigation';
 import { api } from '@/utils/apiClient';
 import { aiCategorizeTransactions } from '@/utils/api';
 import { getCurrentUser } from '@/utils/storage';
@@ -382,7 +383,7 @@ export default function TransactionReviewScreen() {
     : 'Review transactions';
 
   const backTarget = () =>
-    params.category_id ? router.back() : router.replace('/(tabs)/goals');
+    params.category_id ? goBackOr(router, '/(tabs)/goals') : router.replace('/(tabs)/goals');
 
   const showSkeleton = loading && !loadedOnce;
 
@@ -619,7 +620,7 @@ export default function TransactionReviewScreen() {
         </Text>
         <TouchableOpacity
           activeOpacity={0.85}
-          onPress={() => (filtered ? router.back() : router.replace('/(tabs)/goals'))}
+          onPress={() => (filtered ? goBackOr(router, '/(tabs)/goals') : router.replace('/(tabs)/goals'))}
           style={styles.ctaWrap}
           accessibilityRole="button"
         >
