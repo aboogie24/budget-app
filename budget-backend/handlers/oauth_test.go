@@ -168,6 +168,28 @@ func TestVerifyAppleToken_AudienceMismatch(t *testing.T) {
 	}
 }
 
+// The web app signs in with a Services ID, the iOS app with the bundle ID;
+// both are listed in APPLE_BUNDLE_ID, separated by a comma.
+func TestVerifyAppleToken_WebServiceAudience(t *testing.T) {
+	key := appleTestEnv(t, "test-key")
+	t.Setenv("APPLE_BUNDLE_ID", "com.github.aboogie.budgetapp, com.example.coupleflow.web")
+
+	web := validAppleClaims()
+	web["aud"] = "com.example.coupleflow.web"
+	if _, err := verifyAppleToken(signAppleToken(t, key, "test-key", web)); err != nil {
+		t.Fatalf("expected the web Services ID to pass, got %v", err)
+	}
+	if _, err := verifyAppleToken(signAppleToken(t, key, "test-key", validAppleClaims())); err != nil {
+		t.Fatalf("expected the bundle ID to still pass, got %v", err)
+	}
+
+	other := validAppleClaims()
+	other["aud"] = "com.example.coupleflow"
+	if _, err := verifyAppleToken(signAppleToken(t, key, "test-key", other)); err == nil {
+		t.Fatal("expected an unlisted audience to be rejected")
+	}
+}
+
 func TestVerifyAppleToken_UnknownKid(t *testing.T) {
 	key := appleTestEnv(t, "test-key")
 	tokenStr := signAppleToken(t, key, "other-key", validAppleClaims())

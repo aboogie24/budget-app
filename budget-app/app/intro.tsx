@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Google from 'expo-auth-session/providers/google';
-import * as AppleAuthentication from 'expo-apple-authentication';
+import { isAppleSignInAvailable, signInWithApple } from '@/utils/appleSignIn';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { colors, spacing, typography, radius } from '@/utils/design-system';
@@ -54,7 +54,7 @@ export default function IntroScreen() {
     (async () => {
       try {
         const available =
-          Platform.OS === 'ios' && (await AppleAuthentication.isAvailableAsync());
+          await isAppleSignInAvailable();
         if (mounted) setAppleAvailable(!!available);
       } catch {
         if (mounted) setAppleAvailable(false);
@@ -136,16 +136,7 @@ export default function IntroScreen() {
     setError(null);
     try {
       setActive('apple');
-      const credential = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL,
-        ],
-      });
-
-      const appleFullName = [credential.fullName?.givenName, credential.fullName?.familyName]
-        .filter(Boolean)
-        .join(' ');
+      const credential = await signInWithApple();
 
       const response = await fetch(`${API_URL}/users/oauth/apple`, {
         credentials: 'include',
@@ -153,8 +144,8 @@ export default function IntroScreen() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           identity_token: credential.identityToken,
-          email: credential.email ?? '',
-          full_name: appleFullName,
+          email: credential.email,
+          full_name: credential.fullName,
         }),
       });
       if (!response.ok) {

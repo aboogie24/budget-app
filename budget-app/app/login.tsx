@@ -19,7 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Google from 'expo-auth-session/providers/google';
-import * as AppleAuthentication from 'expo-apple-authentication';
+import { appleSignInSupported, isAppleSignInAvailable, signInWithApple } from '@/utils/appleSignIn';
 import Constants from 'expo-constants';
 import { api } from '@/utils/apiClient';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
@@ -341,29 +341,21 @@ export default function LoginScreen() {
     if (submitting) return;
     setError(null);
     try {
-      if (!(await AppleAuthentication.isAvailableAsync())) {
+      if (!(await isAppleSignInAvailable())) {
         errorHaptic();
         setError({ ...AUTH_ERRORS.oauth, message: 'Apple Sign-In is not available on this device.' });
         return;
       }
       setSubmitting(true);
-      const credential = await AppleAuthentication.signInAsync({
-        requestedScopes: [
-          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
-          AppleAuthentication.AppleAuthenticationScope.EMAIL,
-        ],
-      });
-      const fullName = [credential.fullName?.givenName, credential.fullName?.familyName]
-        .filter(Boolean)
-        .join(' ');
+      const credential = await signInWithApple();
       const response = await fetch(`${API_URL}/users/oauth/apple`, {
         credentials: 'include',
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           identity_token: credential.identityToken,
-          email: credential.email ?? '',
-          full_name: fullName,
+          email: credential.email,
+          full_name: credential.fullName,
         }),
       });
       if (!response.ok) {
@@ -525,7 +517,7 @@ export default function LoginScreen() {
                     disabled={submitting}
                   />
                 )}
-                {Platform.OS === 'ios' && (
+                {appleSignInSupported() && (
                   <LoginOAuthButton
                     provider="apple"
                     onPress={handleAppleSignIn}
