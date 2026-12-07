@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import DismissKeyboard from '@/components/DismissKeyboard';
 import {
   View,
   Text,
   ScrollView,
   Animated,
   KeyboardAvoidingView,
-  Keyboard,
-  TouchableWithoutFeedback,
   Platform,
   AccessibilityInfo,
 } from 'react-native';
@@ -576,9 +575,9 @@ export default function OnboardingWizard() {
         )}
         {needsKeyboard && !booting && !noSession ? (
           <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+            <DismissKeyboard>
               {scrollBody}
-            </TouchableWithoutFeedback>
+            </DismissKeyboard>
           </KeyboardAvoidingView>
         ) : (
           scrollBody

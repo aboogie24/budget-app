@@ -1,5 +1,6 @@
 import { sessionToStore } from '@/utils/session';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import DismissKeyboard from '@/components/DismissKeyboard';
 import {
   View,
   Text,
@@ -9,8 +10,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  TouchableWithoutFeedback,
-  Keyboard,
   ScrollView,
   ActivityIndicator,
   type TextInputProps,
@@ -405,7 +404,7 @@ export default function RegisterScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+            <DismissKeyboard>
               <View style={styles.contentColumn}>
                 {/* Hero block (spec §5.2) */}
                 <View
@@ -648,7 +647,7 @@ export default function RegisterScreen() {
                   </Text>
                 </TouchableOpacity>
               </View>
-            </TouchableWithoutFeedback>
+            </DismissKeyboard>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
