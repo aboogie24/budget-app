@@ -1,4 +1,5 @@
 import React from 'react';
+import { themed } from '@/utils/design-system';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -48,7 +49,7 @@ export default function CategoryBreakdown({ categories, onCategoryPress }: Props
     <View>
       {categories.map((cat, catIndex) => {
         const isLast = catIndex === categories.length - 1;
-        const dotColor = cat.color || '#a855f7';
+        const dotColor = cat.color || themed('#a855f7');
 
         return (
           <View key={cat.id || catIndex}>
@@ -111,7 +112,7 @@ export default function CategoryBreakdown({ categories, onCategoryPress }: Props
 const styles = StyleSheet.create({
   emptyText: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.35)',
+    color: themed('rgba(255, 255, 255, 0.35)'),
     textAlign: 'center',
   },
   parentRow: {
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
   parentAmount: {
     fontSize: 12,
     fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: themed('rgba(255, 255, 255, 0.8)'),
   },
   subRow: {
     flexDirection: 'row',
@@ -156,7 +157,7 @@ const styles = StyleSheet.create({
   },
   treeLine: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.15)',
+    color: themed('rgba(255, 255, 255, 0.15)'),
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     width: 20,
   },
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
   },
   subName: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.6)',
+    color: themed('rgba(255, 255, 255, 0.6)'),
     flex: 1,
   },
   subWarningBadge: {
@@ -176,11 +177,11 @@ const styles = StyleSheet.create({
   subAmount: {
     fontSize: 11,
     fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: themed('rgba(255, 255, 255, 0.5)'),
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    backgroundColor: themed('rgba(255, 255, 255, 0.04)'),
     marginVertical: 4,
   },
 });

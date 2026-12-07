@@ -24,6 +24,8 @@ import {
   typography,
   glassEffects,
   gradients,
+  onPrimary,
+  themed,
 } from '@/utils/design-system';
 import { FormButton } from '@/components/form';
 import { MigrateConsentPanel } from '@/components/household/MigrateConsentPanel';
@@ -110,10 +112,10 @@ function AcceptButton({
     >
       <LinearGradient colors={[...gradients.primaryGradient]} style={styles.acceptInner}>
         {accepting ? (
-          <ActivityIndicator size="small" color={colors.text} />
+          <ActivityIndicator size="small" color={onPrimary} />
         ) : (
           <>
-            <Ionicons name="checkmark-circle-outline" size={18} color={colors.text} />
+            <Ionicons name="checkmark-circle-outline" size={18} color={onPrimary} />
             <Text style={styles.acceptText}>Accept &amp; Join</Text>
           </>
         )}
@@ -554,7 +556,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   migrateCard: {
-    backgroundColor: '#1e293b',
+    backgroundColor: themed('#1e293b'),
     borderRadius: radius.xl,
     padding: spacing.lg,
   },

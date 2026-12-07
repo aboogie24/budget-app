@@ -2,13 +2,13 @@
  * C033 v2 / C034 — shared form chrome tokens.
  * Quiet fills, soft focus glow, pill CTAs. Not bordered glass boxes.
  */
-import { colors, radius } from '@/utils/design-system';
+import { colors, isPaper, radius, themed } from '@/utils/design-system';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 export const formTokens = {
-  surfaceRaised: 'rgba(255,255,255,0.04)',
-  surface: '#1e293b',
-  quiet: '#64748b',
+  surfaceRaised: isPaper ? colors.bg : 'rgba(255,255,255,0.04)',
+  surface: themed('#1e293b'),
+  quiet: themed('#64748b'),
   muted: colors.textMuted,
   primary: colors.primary,
   primary2: colors.primary2,

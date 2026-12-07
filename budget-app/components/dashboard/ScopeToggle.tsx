@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, AccessibilityInfo } from 'react-native';
-import { colors, spacing, radius, typography, glassEffects } from '@/utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, onPrimary } from '@/utils/design-system';
 
 export type Scope = 'household' | 'me';
 
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   segmentTextActive: {
-    color: colors.text,
+    color: onPrimary,
   },
   segmentTextInactive: {
     color: colors.textMuted,

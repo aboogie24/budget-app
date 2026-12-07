@@ -9,7 +9,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { BackButton } from '@/components/BackButton';
-import { colors, spacing, radius, typography, gradients } from '@/utils/design-system';
+import { colors, spacing, radius, typography, gradients, onPrimary } from '@/utils/design-system';
 import { METHOD_LEVELS } from '@/utils/onboarding';
 import { styles } from './onboardingStyles';
 
@@ -115,14 +115,14 @@ export function OnboardingPrimaryCta({
       >
         {loading ? (
           <>
-            <ActivityIndicator color={colors.text} />
+            <ActivityIndicator color={onPrimary} />
             {loadingLabel ? <Text style={styles.ctaText}>{loadingLabel}</Text> : null}
           </>
         ) : (
           <>
-            {iconLeading ? <Ionicons name={iconLeading} size={18} color={colors.text} /> : null}
+            {iconLeading ? <Ionicons name={iconLeading} size={18} color={onPrimary} /> : null}
             <Text style={styles.ctaText}>{label}</Text>
-            {iconTrailing ? <Ionicons name={iconTrailing} size={18} color={colors.text} /> : null}
+            {iconTrailing ? <Ionicons name={iconTrailing} size={18} color={onPrimary} /> : null}
           </>
         )}
       </LinearGradient>

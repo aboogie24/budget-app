@@ -21,7 +21,7 @@ import {
 import { BackButton } from '@/components/BackButton';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
-import { colors, spacing, radius, typography, glassEffects, gradients } from '@/utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, gradients, onPrimary } from '@/utils/design-system';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AccountsHero } from '@/components/accounts-Hero';
 import { AccountRow, type AccountType } from '@/components/accounts-AccountRow';
@@ -389,7 +389,7 @@ export default function AccountsScreen() {
                 end={{ x: 1, y: 0 }}
                 style={styles.primaryBtn}
               >
-                <Ionicons name="add-circle-outline" size={18} color={colors.text} />
+                <Ionicons name="add-circle-outline" size={18} color={onPrimary} />
                 <Text style={styles.primaryBtnText}>Link Bank Account</Text>
               </LinearGradient>
             </TouchableOpacity>
@@ -770,7 +770,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
 
   /* Error state */

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { themed } from '@/utils/design-system';
 import {
   View,
   Text,
@@ -64,7 +65,7 @@ export default function CurrencyPicker({
             <Text style={styles.name}>{item.name}</Text>
           </View>
         </View>
-        {isSelected && <Ionicons name="checkmark-circle" size={24} color="#c084fc" />}
+        {isSelected && <Ionicons name="checkmark-circle" size={24} color={themed('#c084fc')} />}
       </TouchableOpacity>
     );
   };
@@ -73,7 +74,7 @@ export default function CurrencyPicker({
     <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
       <SafeAreaView style={styles.container}>
         <LinearGradient
-          colors={['#0f172a', '#1a2e5e']}
+          colors={[themed('#0f172a'), themed('#1a2e5e')]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.gradient}
@@ -81,7 +82,7 @@ export default function CurrencyPicker({
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Ionicons name="chevron-down" size={24} color="#cbd5e1" />
+              <Ionicons name="chevron-down" size={24} color={themed('#cbd5e1')} />
             </TouchableOpacity>
             <Text style={styles.headerTitle}>Select Currency</Text>
             <View style={{ width: 40 }} />
@@ -92,13 +93,13 @@ export default function CurrencyPicker({
             <Ionicons
               name="search"
               size={18}
-              color="#94a3b8"
+              color={themed('#94a3b8')}
               style={styles.searchIcon}
             />
             <TextInput
               style={styles.searchInput}
               placeholder="Search currencies..."
-              placeholderTextColor="#64748b"
+              placeholderTextColor={themed('#64748b')}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
@@ -115,7 +116,7 @@ export default function CurrencyPicker({
 
           {filteredCurrencies.length === 0 && (
             <View style={styles.emptyState}>
-              <Ionicons name="search" size={48} color="#64748b" />
+              <Ionicons name="search" size={48} color={themed('#64748b')} />
               <Text style={styles.emptyText}>No currencies found</Text>
             </View>
           )}
@@ -128,7 +129,7 @@ export default function CurrencyPicker({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: themed('#0f172a'),
   },
   gradient: {
     flex: 1,
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#f1f5f9',
+    color: themed('#f1f5f9'),
   },
   closeButton: {
     width: 40,
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     fontSize: 16,
-    color: '#f1f5f9',
+    color: themed('#f1f5f9'),
   },
   listContent: {
     paddingHorizontal: 12,
@@ -209,7 +210,7 @@ const styles = StyleSheet.create({
   symbol: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#c084fc',
+    color: themed('#c084fc'),
   },
   currencyInfo: {
     flex: 1,
@@ -217,12 +218,12 @@ const styles = StyleSheet.create({
   code: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#f1f5f9',
+    color: themed('#f1f5f9'),
     marginBottom: 2,
   },
   name: {
     fontSize: 12,
-    color: '#94a3b8',
+    color: themed('#94a3b8'),
   },
   emptyState: {
     flex: 1,
@@ -230,7 +231,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    color: '#94a3b8',
+    color: themed('#94a3b8'),
     fontSize: 16,
     marginTop: 12,
   },

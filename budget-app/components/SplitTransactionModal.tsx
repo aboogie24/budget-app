@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { themed, themedBorder } from '@/utils/design-system';
 import {
   View,
   Text,
@@ -214,14 +215,14 @@ export default function SplitTransactionModal({
             <View style={styles.header}>
               <Text style={styles.headerTitle}>Split Transaction</Text>
               <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                <Ionicons name="close" size={22} color="#e5e7eb" />
+                <Ionicons name="close" size={22} color={themed('#e5e7eb')} />
               </TouchableOpacity>
             </View>
 
             {/* Transaction info */}
             <View style={styles.txInfo}>
               <View style={styles.txInfoLeft}>
-                <Ionicons name="receipt-outline" size={20} color="#a855f7" />
+                <Ionicons name="receipt-outline" size={20} color={themed('#a855f7')} />
                 <Text style={styles.txName} numberOfLines={1}>
                   {transaction.note || transaction.category_name || 'Transaction'}
                 </Text>
@@ -231,7 +232,7 @@ export default function SplitTransactionModal({
 
             {loadingSplits ? (
               <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#a855f7" />
+                <ActivityIndicator size="large" color={themed('#a855f7')} />
                 <Text style={styles.loadingText}>Loading splits...</Text>
               </View>
             ) : (
@@ -263,7 +264,7 @@ export default function SplitTransactionModal({
                       <Ionicons
                         name={row.category_id ? 'pricetag' : 'pricetag-outline'}
                         size={16}
-                        color={row.category_id ? '#a855f7' : '#64748b'}
+                        color={row.category_id ? themed('#a855f7') : themed('#64748b')}
                       />
                       <Text
                         style={[
@@ -274,7 +275,7 @@ export default function SplitTransactionModal({
                       >
                         {row.category_name || 'Select category'}
                       </Text>
-                      <Ionicons name="chevron-forward" size={14} color="#64748b" />
+                      <Ionicons name="chevron-forward" size={14} color={themed('#64748b')} />
                     </TouchableOpacity>
 
                     {/* Amount input */}
@@ -303,7 +304,7 @@ export default function SplitTransactionModal({
 
                 {/* Add split row button */}
                 <TouchableOpacity style={styles.addRowBtn} onPress={addRow}>
-                  <Ionicons name="add-circle-outline" size={20} color="#a855f7" />
+                  <Ionicons name="add-circle-outline" size={20} color={themed('#a855f7')} />
                   <Text style={styles.addRowText}>Add Split</Text>
                 </TouchableOpacity>
               </ScrollView>
@@ -404,12 +405,12 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   container: {
-    backgroundColor: '#0f0a1e',
+    backgroundColor: themed('#0f0a1e'),
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: '90%',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: themedBorder('rgba(255,255,255,0.08)'),
     borderBottomWidth: 0,
   },
   header: {
@@ -423,13 +424,13 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#f8fafc',
+    color: themed('#f8fafc'),
   },
   closeBtn: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: themed('rgba(255,255,255,0.08)'),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -453,13 +454,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   txName: {
-    color: '#e2e8f0',
+    color: themed('#e2e8f0'),
     fontSize: 15,
     fontWeight: '600',
     flex: 1,
   },
   txAmount: {
-    color: '#a855f7',
+    color: themed('#a855f7'),
     fontSize: 18,
     fontWeight: '800',
   },
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingText: {
-    color: '#94a3b8',
+    color: themed('#94a3b8'),
     fontSize: 14,
   },
   scrollArea: {
@@ -480,10 +481,10 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   splitRow: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: themed('rgba(255,255,255,0.05)'),
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: themedBorder('rgba(255,255,255,0.08)'),
     padding: 14,
     marginBottom: 10,
   },
@@ -494,7 +495,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   splitLabel: {
-    color: '#94a3b8',
+    color: themed('#94a3b8'),
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.8,
@@ -507,36 +508,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: themed('rgba(255,255,255,0.06)'),
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: themedBorder('rgba(255,255,255,0.08)'),
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 8,
   },
   categorySelectorText: {
     flex: 1,
-    color: '#f8fafc',
+    color: themed('#f8fafc'),
     fontSize: 14,
     fontWeight: '600',
   },
   categorySelectorPlaceholder: {
-    color: '#64748b',
+    color: themed('#64748b'),
     fontWeight: '500',
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: themed('rgba(255,255,255,0.06)'),
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: themedBorder('rgba(255,255,255,0.08)'),
     paddingHorizontal: 12,
     marginBottom: 8,
   },
   dollarSign: {
-    color: '#94a3b8',
+    color: themed('#94a3b8'),
     fontSize: 16,
     fontWeight: '700',
     marginRight: 4,
@@ -544,18 +545,18 @@ const styles = StyleSheet.create({
   amountInput: {
     flex: 1,
     paddingVertical: 10,
-    color: '#f8fafc',
+    color: themed('#f8fafc'),
     fontSize: 16,
     fontWeight: '600',
   },
   noteInput: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: themed('rgba(255,255,255,0.06)'),
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: themedBorder('rgba(255,255,255,0.08)'),
     paddingHorizontal: 12,
     paddingVertical: 10,
-    color: '#f8fafc',
+    color: themed('#f8fafc'),
     fontSize: 14,
   },
   addRowBtn: {
@@ -572,7 +573,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   addRowText: {
-    color: '#a855f7',
+    color: themed('#a855f7'),
     fontSize: 14,
     fontWeight: '700',
   },
@@ -580,10 +581,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     paddingVertical: 14,
     paddingHorizontal: 14,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: themed('rgba(255,255,255,0.05)'),
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: themedBorder('rgba(255,255,255,0.08)'),
     marginBottom: 12,
     gap: 8,
   },
@@ -593,7 +594,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   totalLabel: {
-    color: '#94a3b8',
+    color: themed('#94a3b8'),
     fontSize: 13,
     fontWeight: '600',
   },
@@ -613,7 +614,7 @@ const styles = StyleSheet.create({
     color: '#ef4444',
   },
   totalOriginal: {
-    color: '#f8fafc',
+    color: themed('#f8fafc'),
     fontSize: 16,
     fontWeight: '800',
   },
@@ -623,7 +624,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: themedBorder('rgba(255,255,255,0.06)'),
   },
   differenceLabel: {
     color: '#eab308',
@@ -645,7 +646,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#7c3aed',
+    backgroundColor: themed('#7c3aed'),
     borderRadius: 14,
     paddingVertical: 14,
   },

@@ -36,6 +36,7 @@ import {
   typography,
   glassEffects,
   gradients,
+  onPrimary,
 } from '@/utils/design-system';
 
 const GOOGLE_CLIENT_IDS = {
@@ -582,13 +583,13 @@ export default function RegisterScreen() {
                   >
                     {submitting ? (
                       <>
-                        <ActivityIndicator color={colors.text} />
+                        <ActivityIndicator color={onPrimary} />
                         <Text style={styles.ctaText}>Creating your account…</Text>
                       </>
                     ) : (
                       <>
                         <Text style={styles.ctaText}>Create account</Text>
-                        <Ionicons name="arrow-forward" size={18} color={colors.text} />
+                        <Ionicons name="arrow-forward" size={18} color={onPrimary} />
                       </>
                     )}
                   </LinearGradient>
@@ -791,7 +792,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.lg,
   },
-  ctaText: { ...typography.button, color: colors.text },
+  ctaText: { ...typography.button, color: onPrimary },
 
   // Divider
   divider: {

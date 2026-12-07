@@ -24,6 +24,7 @@ import {
   typography,
   glassEffects,
   commonStyles,
+  onPrimary,
 } from '@/utils/design-system';
 
 const EXTRA_PRESETS = [0, 100, 250, 500, 1000, 2000];
@@ -468,7 +469,7 @@ export default function PayoffCalculatorScreen() {
                 <Text style={[styles.segmentLabel, active && styles.segmentLabelActive]}>
                   {s.label}
                 </Text>
-                {active && <Ionicons name="checkmark" size={13} color={colors.text} />}
+                {active && <Ionicons name="checkmark" size={13} color={onPrimary} />}
               </View>
               <Text style={[styles.segmentDesc, active && styles.segmentDescActive]}>
                 {s.desc}
@@ -512,7 +513,7 @@ export default function PayoffCalculatorScreen() {
               accessibilityLabel={`Extra payment $${val}${selected ? ', selected' : ''}`}
             >
               {selected && (
-                <Ionicons name="checkmark" size={12} color={colors.text} style={{ marginRight: spacing.xs }} />
+                <Ionicons name="checkmark" size={12} color={onPrimary} style={{ marginRight: spacing.xs }} />
               )}
               <Text style={[styles.presetText, selected && styles.presetTextActive]}>${val}</Text>
             </TouchableOpacity>
@@ -882,7 +883,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   segmentLabelActive: {
-    color: colors.text,
+    color: onPrimary,
   },
   segmentDesc: {
     ...typography.caption,
@@ -890,7 +891,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   segmentDescActive: {
-    color: colors.text,
+    color: onPrimary,
     opacity: 0.85,
   },
 

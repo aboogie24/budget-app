@@ -10,6 +10,7 @@ import {
   glassEffects,
   gradients,
   getValueColor,
+  onPrimary,
 } from '@/utils/design-system';
 import { Skeleton } from '@/components/Skeleton';
 
@@ -149,7 +150,7 @@ export function StatusHeadlineCard({
             end={{ x: 1, y: 1 }}
             style={styles.cta}
           >
-            <Ionicons name="link-outline" size={16} color={colors.text} />
+            <Ionicons name="link-outline" size={16} color={onPrimary} />
             <Text style={styles.ctaText}>Link an account</Text>
           </LinearGradient>
         </TouchableOpacity>
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
   retry: {
     ...typography.smallBold,

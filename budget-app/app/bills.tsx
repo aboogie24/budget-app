@@ -27,6 +27,7 @@ import {
   typography,
   glassEffects,
   gradients,
+  onPrimary,
 } from '@/utils/design-system';
 import {
   FormSheet,
@@ -898,7 +899,7 @@ export default function BillsScreen() {
                 end={{ x: 1, y: 1 }}
                 style={styles.addButton}
               >
-                <Ionicons name="add" size={22} color={colors.text} />
+                <Ionicons name="add" size={22} color={onPrimary} />
               </LinearGradient>
             </TouchableOpacity>
           </View>

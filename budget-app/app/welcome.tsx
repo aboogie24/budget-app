@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
-import { colors, spacing, radius, typography, gradients, glassEffects } from '@/utils/design-system';
+import { colors, spacing, radius, typography, gradients, glassEffects, onPrimary } from '@/utils/design-system';
 
 const CHIPS = ['Couples-first', 'Shared goals', 'Smart insights', 'Invite-only households'];
 
@@ -130,13 +130,13 @@ export default function WelcomeScreen() {
               style={styles.primaryCta}
             >
               {navigating === 'register' ? (
-                <ActivityIndicator color={colors.text} />
+                <ActivityIndicator color={onPrimary} />
               ) : (
                 <>
                   <Text style={styles.primaryCtaText} numberOfLines={1}>
                     Create an account
                   </Text>
-                  <Ionicons name="arrow-forward" size={18} color={colors.text} />
+                  <Ionicons name="arrow-forward" size={18} color={onPrimary} />
                 </>
               )}
             </LinearGradient>
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
   },
   primaryCtaText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
   ctaDisabled: { opacity: 0.6 },
 

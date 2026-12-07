@@ -30,6 +30,7 @@ import {
   typography,
   glassEffects,
   gradients,
+  themed,
 } from '@/utils/design-system';
 import { FormButton } from '@/components/form';
 import { MigrateConsentPanel } from '@/components/household/MigrateConsentPanel';
@@ -1161,7 +1162,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   migrateCard: {
-    backgroundColor: '#1e293b',
+    backgroundColor: themed('#1e293b'),
     borderRadius: radius.xl,
     padding: spacing.lg,
   },

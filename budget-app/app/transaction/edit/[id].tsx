@@ -35,6 +35,7 @@ import {
   typography,
   glassEffects,
   gradients,
+  onPrimary,
 } from '@/utils/design-system';
 
 // ── Constants ──
@@ -619,7 +620,7 @@ export default function EditTransactionScreen() {
                 >
                   {saving ? (
                     <>
-                      <ActivityIndicator size="small" color={colors.text} />
+                      <ActivityIndicator size="small" color={onPrimary} />
                       <Text style={styles.ctaText}>Saving…</Text>
                     </>
                   ) : (
@@ -837,7 +838,7 @@ function EditStateCard({
               style={styles.stateRetryInner}
             >
               {retrying ? (
-                <ActivityIndicator size="small" color={colors.text} />
+                <ActivityIndicator size="small" color={onPrimary} />
               ) : (
                 <Text style={styles.ctaText}>Retry</Text>
               )}
@@ -1134,7 +1135,7 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
     fontWeight: '800',
   },
 

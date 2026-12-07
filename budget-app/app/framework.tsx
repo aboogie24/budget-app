@@ -34,6 +34,7 @@ import {
   glassEffects,
   gradients,
   commonStyles,
+  onPrimary,
 } from '@/utils/design-system';
 
 // ─── Types ──────────────────────────────────────────────────────
@@ -668,7 +669,7 @@ export default function FrameworkScreen() {
                       end={{ x: 1, y: 0 }}
                       style={styles.ctaGradient}
                     >
-                      <Ionicons name="sparkles" size={16} color={colors.text} />
+                      <Ionicons name="sparkles" size={16} color={onPrimary} />
                       <Text style={styles.ctaText}>Ask AI for Help</Text>
                     </LinearGradient>
                   </TouchableOpacity>
@@ -827,7 +828,7 @@ export default function FrameworkScreen() {
                       end={{ x: 1, y: 0 }}
                       style={styles.ctaGradient}
                     >
-                      <Ionicons name="add-circle-outline" size={16} color={colors.text} />
+                      <Ionicons name="add-circle-outline" size={16} color={onPrimary} />
                       <Text style={styles.ctaText}>Create a Plan</Text>
                     </LinearGradient>
                   </TouchableOpacity>
@@ -866,7 +867,7 @@ function EmptyHero({ onGetStarted }: { onGetStarted: () => void }) {
           end={{ x: 1, y: 0 }}
           style={styles.ctaGradient}
         >
-          <Ionicons name="rocket-outline" size={16} color={colors.text} />
+          <Ionicons name="rocket-outline" size={16} color={onPrimary} />
           <Text style={styles.ctaText}>Get started</Text>
         </LinearGradient>
       </TouchableOpacity>
@@ -1160,7 +1161,7 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
 
   // Achievements

@@ -18,7 +18,7 @@ import { getLinkedAccountStatus, createUpdateLinkToken, resetLinkedAccountError 
 import { BackButton } from '@/components/BackButton';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
-import { colors, spacing, radius, typography, glassEffects } from '@/utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, onPrimary } from '@/utils/design-system';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { atBankLimit } from '@/utils/entitlements';
 
@@ -194,7 +194,7 @@ function LinkedAccountRow({
             accessibilityState={{ busy: isReAuthLoading, disabled: isReAuthLoading }}
           >
             {isReAuthLoading ? (
-              <ActivityIndicator size="small" color={colors.text} />
+              <ActivityIndicator size="small" color={onPrimary} />
             ) : (
               <>
                 <Ionicons
@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
   },
   actionBtnText: {
     ...typography.smallBold,
-    color: colors.text,
+    color: onPrimary,
   },
 
   /* Link CTA (dashed) */
@@ -715,7 +715,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     ...typography.smallBold,
-    color: colors.text,
+    color: onPrimary,
   },
 
   /* Error state */

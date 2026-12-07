@@ -1,5 +1,6 @@
 // app/(tabs)/_layout.tsx
 import { Tabs } from 'expo-router';
+import { isPaper, themed, themedBorder } from '@/utils/design-system';
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsWideWeb } from '@/utils/webLayout';
@@ -12,14 +13,14 @@ export default function TabLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: wideWeb ? { display: 'none' } : {
-          backgroundColor: '#120a2c',
-          borderTopColor: 'rgba(255,255,255,0.08)',
+          backgroundColor: isPaper ? '#FFFFFF' : '#120a2c',
+          borderTopColor: themedBorder('rgba(255,255,255,0.08)'),
           height: 70,
           paddingBottom: 12,
           paddingTop: 8,
         },
-        tabBarActiveTintColor: '#c084fc',
-        tabBarInactiveTintColor: '#94a3b8',
+        tabBarActiveTintColor: themed('#c084fc'),
+        tabBarInactiveTintColor: themed('#94a3b8'),
       }}
     >
       <Tabs.Screen

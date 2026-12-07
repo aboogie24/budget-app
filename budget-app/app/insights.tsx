@@ -26,6 +26,7 @@ import {
   commonStyles,
   getValueColor,
   chartCategorical,
+  onPrimary,
 } from '@/utils/design-system';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -570,7 +571,7 @@ function EmptyMonth({ monthLabel, onAdd }: { monthLabel: string; onAdd: () => vo
           end={{ x: 1, y: 0 }}
           style={styles.ctaGradient}
         >
-          <Ionicons name="add" size={18} color={colors.text} />
+          <Ionicons name="add" size={18} color={onPrimary} />
           <Text style={styles.ctaText}>Add a transaction</Text>
         </LinearGradient>
       </TouchableOpacity>
@@ -828,6 +829,6 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
 });

@@ -31,6 +31,7 @@ import {
   glassEffects,
   gradients,
   commonStyles,
+  onPrimary,
 } from '@/utils/design-system';
 
 type Transaction = {
@@ -454,7 +455,7 @@ export default function TransactionReviewScreen() {
           >
             {confirmingAll ? (
               <>
-                <ActivityIndicator size="small" color={colors.text} />
+                <ActivityIndicator size="small" color={onPrimary} />
                 <Text style={styles.confirmAllText}>Confirming…</Text>
               </>
             ) : (
@@ -664,7 +665,7 @@ export default function TransactionReviewScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.cta}
           >
-            <Ionicons name="refresh-outline" size={16} color={colors.text} />
+            <Ionicons name="refresh-outline" size={16} color={onPrimary} />
             <Text style={styles.ctaText}>Try again</Text>
           </LinearGradient>
         </TouchableOpacity>
@@ -1011,7 +1012,7 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
     fontWeight: '700',
   },
 });

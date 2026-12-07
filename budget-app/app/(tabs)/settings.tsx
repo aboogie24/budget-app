@@ -12,7 +12,7 @@ import { getLinkedAccountStatus } from '@/utils/api';
 import CurrencyPicker from '@/components/CurrencyPicker';
 import { Currency, getCurrencySymbol } from '@/utils/currency';
 import GradientBackground from '@/components/GradientBackground';
-import { colors, spacing, radius, typography } from '@/utils/design-system';
+import { colors, spacing, radius, typography, onPrimary } from '@/utils/design-system';
 import { SettingsRow } from '@/components/settings-tab-SettingsRow';
 import { SettingsGroup } from '@/components/settings-tab-SettingsGroup';
 import { ProfileCard } from '@/components/settings-tab-ProfileCard';
@@ -572,6 +572,6 @@ const styles = StyleSheet.create({
   },
   emptyCtaText: {
     ...typography.smallBold,
-    color: colors.text,
+    color: onPrimary,
   },
 });

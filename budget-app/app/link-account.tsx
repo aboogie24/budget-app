@@ -27,7 +27,7 @@ import { fetchLinkedAccounts, deleteLinkedAccount, syncAllBankAccounts, syncPlai
 import { BackButton } from '@/components/BackButton';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
-import { colors, gradients, glassEffects, spacing, radius, typography } from '@/utils/design-system';
+import { colors, gradients, glassEffects, spacing, radius, typography, onPrimary, themed } from '@/utils/design-system';
 
 /* Try to load native Plaid SDK — will be undefined in Expo Go */
 let PlaidLink: any = null;
@@ -286,14 +286,14 @@ function LinkAccountConnectCTA({
       {busy ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'primary' ? colors.text : colors.primary2}
+          color={variant === 'primary' ? onPrimary : colors.primary2}
           style={styles.ctaLeading}
         />
       ) : (
         <Ionicons
           name={icon}
           size={20}
-          color={variant === 'primary' ? colors.text : colors.primary2}
+          color={variant === 'primary' ? onPrimary : colors.primary2}
           style={styles.ctaLeading}
         />
       )}
@@ -1137,7 +1137,7 @@ export default function LinkAccountScreen() {
             accessibilityLabel="Connect SimpleFIN"
           >
             {linking ? (
-              <ActivityIndicator size="small" color={colors.text} />
+              <ActivityIndicator size="small" color={onPrimary} />
             ) : (
               <Text style={styles.sfinSubmitText}>Connect</Text>
             )}
@@ -1154,16 +1154,16 @@ export default function LinkAccountScreen() {
   // C032: Free household already at 1-bank cap — calm sheet, no Plaid start.
   if (!entitlementsLoading && bankLimited) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#0f172a', padding: 24, justifyContent: 'center' }}>
-        <Text style={{ color: '#f8fafc', fontSize: 22, fontWeight: '800', marginBottom: 8 }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: themed('#0f172a'), padding: 24, justifyContent: 'center' }}>
+        <Text style={{ color: themed('#f8fafc'), fontSize: 22, fontWeight: '800', marginBottom: 8 }}>
           One linked account on Free
         </Text>
-        <Text style={{ color: '#94a3b8', fontSize: 15, lineHeight: 22, marginBottom: 20 }}>
+        <Text style={{ color: themed('#94a3b8'), fontSize: 15, lineHeight: 22, marginBottom: 20 }}>
           Free includes 1 linked account for the household. Plus unlocks multi-bank — still one plan for both of you.
         </Text>
         <TouchableOpacity
           onPress={() => router.push('/paywall?reason=banks_limit')}
-          style={{ backgroundColor: '#7c3aed', borderRadius: 14, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}
+          style={{ backgroundColor: themed('#7c3aed'), borderRadius: 14, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}
           accessibilityRole="button"
           accessibilityLabel="Subscribe to Plus"
         >
@@ -1178,7 +1178,7 @@ export default function LinkAccountScreen() {
           accessibilityRole="button"
           accessibilityLabel="Keep 1 account"
         >
-          <Text style={{ color: '#94a3b8', fontWeight: '600' }}>Keep 1 account</Text>
+          <Text style={{ color: themed('#94a3b8'), fontWeight: '600' }}>Keep 1 account</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -1581,7 +1581,7 @@ const styles = StyleSheet.create({
   },
   ctaPrimaryText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
   ctaSecondaryText: {
     ...typography.smallBold,
@@ -1642,7 +1642,7 @@ const styles = StyleSheet.create({
   },
   sfinSubmitText: {
     ...typography.bodyBold,
-    color: colors.text,
+    color: onPrimary,
   },
   dimmedGroup: { opacity: 0.5 },
 

@@ -12,7 +12,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import GradientBackground from '@/components/GradientBackground';
 import { BackButton } from '@/components/BackButton';
-import { colors, spacing, radius, typography, glassEffects } from '@/utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, onPrimary } from '@/utils/design-system';
 import {
   CHECKOUT_PLACEHOLDER,
   PLUS_MONTHLY,
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     ...typography.smallBold,
-    color: colors.text,
+    color: onPrimary,
   },
   ghostBtn: {
     minHeight: 44,

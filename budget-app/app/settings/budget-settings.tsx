@@ -31,6 +31,7 @@ import {
   typography,
   glassEffects,
   gradients,
+  onPrimary,
 } from '@/utils/design-system';
 
 // ── Types ──
@@ -548,7 +549,7 @@ export default function BudgetSettingsScreen() {
                       end={{ x: 1, y: 0 }}
                       style={styles.emptyCtaInner}
                     >
-                      <Ionicons name="add" size={18} color={colors.text} />
+                      <Ionicons name="add" size={18} color={onPrimary} />
                       <Text style={styles.emptyCtaText}>Add category</Text>
                     </LinearGradient>
                   </TouchableOpacity>
@@ -723,7 +724,7 @@ export default function BudgetSettingsScreen() {
                       style={styles.saveBtnInner}
                     >
                       {saving ? (
-                        <ActivityIndicator color={colors.text} size="small" />
+                        <ActivityIndicator color={onPrimary} size="small" />
                       ) : (
                         <Text style={styles.saveText}>Save category</Text>
                       )}
@@ -928,7 +929,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
   },
-  emptyCtaText: { color: colors.text, ...typography.button, fontWeight: '700' },
+  emptyCtaText: { color: onPrimary, ...typography.button, fontWeight: '700' },
 
   /* Skeleton rows */
   skeletonRow: {

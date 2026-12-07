@@ -1,7 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography } from '@/utils/design-system';
+import { colors, spacing, typography, onPrimary } from '@/utils/design-system';
 
 interface Props {
   children: ReactNode;
@@ -48,7 +48,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             An unexpected error occurred. Please try again.
           </Text>
           <TouchableOpacity style={styles.button} onPress={this.handleReset} activeOpacity={0.8}>
-            <Ionicons name="refresh-outline" size={18} color={colors.text} style={{ marginRight: spacing.sm }} />
+            <Ionicons name="refresh-outline" size={18} color={onPrimary} style={{ marginRight: spacing.sm }} />
             <Text style={styles.buttonText}>Try Again</Text>
           </TouchableOpacity>
         </View>
@@ -100,6 +100,6 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
 });

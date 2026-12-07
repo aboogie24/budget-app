@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors, spacing, radius, typography } from '@/utils/design-system';
+import { colors, spacing, radius, typography, onPrimary, themed } from '@/utils/design-system';
 
 export function HouseholdChip({ label }: { label: string }) {
   return (
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: themed('rgba(255,255,255,0.06)'),
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   budgetCards: { marginTop: spacing.lg, gap: spacing.sm },
   budgetCardsTitle: { ...typography.smallBold, color: colors.textMuted, marginBottom: spacing.xs },
   budgetCard: {
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: themed('rgba(255,255,255,0.06)'),
     borderWidth: 1,
     borderColor: colors.borderGlass,
     borderRadius: radius.md,
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   budgetBarTrack: {
     height: 6,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: themed('rgba(255,255,255,0.08)'),
     overflow: 'hidden',
   },
   budgetBarFill: { height: '100%', borderRadius: 999, backgroundColor: colors.primary2 },
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: themed('rgba(255,255,255,0.06)'),
     borderWidth: 1,
     borderColor: colors.borderGlass,
     alignItems: 'center',
@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
   },
-  emptyCtaText: { ...typography.button, color: colors.text },
+  emptyCtaText: { ...typography.button, color: onPrimary },
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import { themed } from '@/utils/design-system';
 import { View, Text } from 'react-native';
 import Svg, { Polygon, Polyline } from 'react-native-svg';
 
@@ -31,7 +32,7 @@ export function Sparkline({
   if (!values || values.length < 2) {
     return (
       <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', fontStyle: 'italic' }}>
+        <Text style={{ fontSize: 10, color: themed('rgba(255,255,255,0.35)'), fontStyle: 'italic' }}>
           {emptyLabel}
         </Text>
       </View>

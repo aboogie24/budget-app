@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { themed } from '@/utils/design-system';
 import { View, StyleSheet, Animated } from 'react-native';
 import { useTheme } from '@/utils/ThemeContext';
 import { componentDefaults } from '@/utils/theme';
@@ -39,8 +40,8 @@ export const SkeletonLoader: React.FC<SkeletonLoaderProps> = ({
   const backgroundColor = shimmerAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [
-      theme === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-      theme === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)',
+      theme === 'dark' ? themed('rgba(255, 255, 255, 0.05)') : 'rgba(0, 0, 0, 0.05)',
+      theme === 'dark' ? themed('rgba(255, 255, 255, 0.15)') : 'rgba(0, 0, 0, 0.15)',
     ],
   });
 
