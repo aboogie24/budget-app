@@ -1,7 +1,8 @@
 name: Build
 
-# Checks every change. On main it works out the next API version from the labels on the merged pull
-# requests, publishes the API image and the Helm chart under that version, and records it as a GitHub release.
+# Checks every change. On main it works out the next version from the labels on the merged pull
+# requests, publishes the API image, the web app image and the Helm chart under that version, and records
+# it as a GitHub release.
 #
 # Versions follow vX.Y.Z. A pull request's label decides how it moves:
 #   major         v2.0.0   breaking API change (removed/renamed endpoints, changed shapes)
@@ -9,8 +10,9 @@ name: Build
 #   patch         v1.2.4   a fix or small change (this is what happens with no label)
 #   skip-release  nothing is published (documentation, comments)
 #
-# Only the API is released from here. If nothing under budget-backend/ changed since the last release
-# (a phone-app-only change, say), nothing is published and no version number is used.
+# The API and the web app are released together, under one version, so a chart version always installs
+# a matching pair. If neither changed since the last release (only the native iOS/Android projects or
+# documents did, say), nothing is published and no version number is used.
 on:
   push:
     branches: [main]
@@ -28,6 +30,7 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}/api
+  WEB_IMAGE: ghcr.io/${{ github.repository }}/web
 
 jobs:
   check:
@@ -62,6 +65,16 @@ jobs:
           helm template budget-api budget-backend/chart \
             --set ingress.enabled=true --set ingress.className=nginx \
             --set ingress.host=api.example.com > /dev/null
+      - name: Render with the web app on
+        run: |
+          helm template budget-api budget-backend/chart \
+            --set web.enabled=true --set web.apiUrl=https://api.example.com \
+            --set web.origin=https://app.example.com \
+            --set web.ingress.enabled=true --set web.httpRoute.enabled=true > /dev/null
+          # Without the API address the chart must refuse to render.
+          if helm template budget-api budget-backend/chart --set web.enabled=true > /dev/null 2>&1; then
+            echo "web.enabled without web.apiUrl should fail"; exit 1
+          fi
 
   version:
     name: Version
@@ -93,13 +106,15 @@ jobs:
           last_tag="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E "$semver" | head -n 1 || true)"
           if [ -n "$last_tag" ]; then last="${last_tag#v}"; else last="0.0.0"; fi
 
-          # What this change touches that the release contains: the API, its image and its chart.
+          # What this change touches that the release contains: the API, its image and its chart, and the
+          # web app's source (the Expo app, minus the parts only the phone builds use).
+          released=(budget-backend budget-app ':!budget-app/ios' ':!budget-app/android' ':!budget-app/docs' ':!budget-app/e2e' ':!budget-app/*.md')
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            changed="$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" -- budget-backend)"
+            changed="$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" -- "${released[@]}")"
             labels="$PR_LABELS"
           else
             if [ -n "$last_tag" ]; then
-              changed="$(git diff --name-only "${last_tag}..HEAD" -- budget-backend)"
+              changed="$(git diff --name-only "${last_tag}..HEAD" -- "${released[@]}")"
               commits="$(git rev-list "${last_tag}..HEAD" | head -n 100)"
             else
               changed="everything"
@@ -119,7 +134,7 @@ jobs:
 
           reason=""
           if [ -z "$changed" ]; then
-            # Nothing in the API changed: no release, whatever the labels say.
+            # Nothing in the API or the web app changed: no release, whatever the labels say.
             reason="no-api-change"
             version=""; bump="none"
           else
@@ -140,7 +155,7 @@ jobs:
           {
             if [ "$reason" = "no-api-change" ]; then
               echo "### No release"
-              echo "Nothing under \`budget-backend/\` changed, so no API version is published. The version stays at **v$last**."
+              echo "Nothing in the API (\`budget-backend/\`) or the web app (\`budget-app/\`) changed, so no version is published. The version stays at **v$last**."
             elif [ "$reason" = "skip-release" ]; then
               echo "### No release"
               echo "The \`skip-release\` label is set, so merging this publishes nothing. The version stays at **v$last**."
@@ -159,7 +174,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   image:
-    name: Image
+    name: Images
     needs: [check, version]
     # Never from a pull request: only code that is on main is published.
     if: needs.version.outputs.publish == 'true'
@@ -196,12 +211,34 @@ jobs:
           # Stamped into the /health response, so the running API can say which version it is.
           build-args: |
             VERSION=v${{ needs.version.outputs.version }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      # The web app, under the same version as the API it was built to talk to.
+      - id: webmeta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.WEB_IMAGE }}
+          tags: |
+            type=raw,value=v${{ needs.version.outputs.version }}
+            type=raw,value=latest
+            type=ref,event=branch
+            type=sha,prefix=sha-,format=short
+      - uses: docker/build-push-action@v6
+        with:
+          context: budget-app
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.webmeta.outputs.tags }}
+          labels: ${{ steps.webmeta.outputs.labels }}
+          # Served at /version.txt.
+          build-args: |
+            VERSION=v${{ needs.version.outputs.version }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
 
   publish-chart:
     name: Publish chart
-    # After the image, so a chart never points at an image that does not exist yet.
+    # After the images, so a chart never points at an image that does not exist yet.
     needs: [chart, image, version]
     if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest

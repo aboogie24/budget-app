@@ -68,6 +68,11 @@ spec:
             - name: {{ $k }}
               value: {{ $v | quote }}
             {{- end }}
+            {{- if and .Values.web.enabled .Values.web.origin (not (hasKey .Values.env "CORS_ALLOWED_ORIGINS")) }}
+            # Lets pages of the web app call the API with a signed-in session.
+            - name: CORS_ALLOWED_ORIGINS
+              value: {{ .Values.web.origin | trimSuffix "/" | quote }}
+            {{- end }}
           {{- if or .Values.existingSecret .Values.secretEnv }}
           envFrom:
             {{- if .Values.secretEnv }}

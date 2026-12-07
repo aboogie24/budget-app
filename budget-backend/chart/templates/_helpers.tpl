@@ -61,3 +61,24 @@ app.kubernetes.io/instance: {{ .Release.Name }}
       key: password
 {{- end }}
 {{- end }}
+
+{{/*
+The web app. Its pods carry their own app.kubernetes.io/name so the API's
+Service (which selects on name + instance) never picks them up.
+*/}}
+{{- define "budget-api.web.fullname" -}}
+{{- printf "%s-web" (include "budget-api.fullname" . | trunc 59 | trimSuffix "-") -}}
+{{- end }}
+
+{{- define "budget-api.web.selectorLabels" -}}
+app.kubernetes.io/name: {{ printf "%s-web" (include "budget-api.name" .) }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{- define "budget-api.web.labels" -}}
+helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+app.kubernetes.io/component: web
+{{ include "budget-api.web.selectorLabels" . }}
+{{- end }}

@@ -1,0 +1,16 @@
+# Never send secrets or local state into the build context
+.env
+.env.*
+!.env.example
+
+# Not needed to build the web app
+node_modules/
+.expo/
+dist/
+web-build/
+ios/
+android/
+e2e/
+docs/
+*.md
+.git
