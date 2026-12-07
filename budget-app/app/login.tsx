@@ -33,6 +33,7 @@ import {
   typography,
   glassEffects,
   gradients,
+  onPrimary,
 } from '@/utils/design-system';
 
 const GOOGLE_CLIENT_IDS = {
@@ -489,7 +490,7 @@ export default function LoginScreen() {
                   >
                     {submitting ? (
                       <View style={styles.loginBtnBusy}>
-                        <ActivityIndicator size="small" color={colors.text} />
+                        <ActivityIndicator size="small" color={onPrimary} />
                         <Text style={styles.loginBtnText}>Logging in…</Text>
                       </View>
                     ) : (
@@ -685,7 +686,7 @@ const styles = StyleSheet.create({
   },
   loginBtnText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
 
   // Divider

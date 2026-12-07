@@ -2,6 +2,7 @@ import React from 'react';
 import { TouchableOpacity, StyleSheet, ViewStyle, StyleProp } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
+import { colors, isPaper, themed, themedBorder } from '@/utils/design-system';
 
 type BackButtonProps = {
   /**
@@ -35,7 +36,7 @@ type BackButtonProps = {
 export function BackButton({
   fallback,
   iconName = 'arrow-back',
-  color = '#e5e7eb',
+  color = isPaper ? colors.text : themed('#e5e7eb'),
   size = 22,
   style,
   onPress,
@@ -92,8 +93,8 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderColor: themedBorder('rgba(255,255,255,0.2)'),
+    backgroundColor: themed('rgba(255,255,255,0.05)'),
     alignItems: 'center',
     justifyContent: 'center',
   },

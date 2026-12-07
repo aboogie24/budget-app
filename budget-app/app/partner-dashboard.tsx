@@ -23,6 +23,7 @@ import {
   glassEffects,
   commonStyles,
   getValueColor,
+  onPrimary,
 } from '@/utils/design-system';
 
 type HouseholdSummary = {
@@ -750,7 +751,7 @@ const styles = StyleSheet.create({
   },
   primaryCtaText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
 
   // Shared state card (empty "nothing yet" + error)

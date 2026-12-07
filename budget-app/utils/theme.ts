@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 // Theme configuration for CoupleFlow glassmorphic design system
 
 export type Theme = 'light' | 'dark';
@@ -71,7 +72,25 @@ export const themes = {
   },
 };
 
-export const getTheme = (theme: Theme) => themes[theme];
+/** The web app's one look ("Paper"); see utils/design-system.ts. */
+const paperTheme: (typeof themes)[Theme] = {
+  bgGradient: ['#F3F0EA', '#F3F0EA', '#F3F0EA'] as unknown as (typeof themes)['light']['bgGradient'],
+  glass: { backgroundColor: '#FFFFFF', borderColor: '#E4DFD5', borderWidth: 1 },
+  glassLight: { backgroundColor: '#FFFFFF', borderColor: '#E4DFD5', borderWidth: 1 },
+  glassDarker: { backgroundColor: '#FAF8F4', borderColor: '#E4DFD5', borderWidth: 1 },
+  textPrimary: '#24202B',
+  textSecondary: '#4A4553',
+  textMuted: '#6A6472',
+  accent: '#6D3FC0',
+  accentLight: '#B79CF5',
+  accentDark: '#5B32A8',
+  successColor: '#1F7A4D',
+  warningColor: '#9A6700',
+  errorColor: '#B4372F',
+  infoColor: '#2563C9',
+} as unknown as (typeof themes)[Theme];
+
+export const getTheme = (theme: Theme) => (Platform.OS === 'web' ? paperTheme : themes[theme]);
 
 export const glassStyles = {
   blur: 16,

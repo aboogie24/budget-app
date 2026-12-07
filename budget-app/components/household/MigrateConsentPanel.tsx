@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, spacing, typography } from '@/utils/design-system';
+import { colors, spacing, typography, themed } from '@/utils/design-system';
 import { FormButton } from '@/components/form';
 import {
   type HouseholdInvite,
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   chipRow: {
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: themed('rgba(255,255,255,0.04)'),
     borderRadius: 14,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,

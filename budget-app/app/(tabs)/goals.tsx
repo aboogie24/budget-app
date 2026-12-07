@@ -35,6 +35,7 @@ import {
   glassEffects,
   commonStyles,
   gradients,
+  onPrimary,
 } from '@/utils/design-system';
 
 // ── Types ──
@@ -1500,7 +1501,7 @@ const styles = StyleSheet.create({
   },
   emptyCtaText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
 
   // ── Error state ──

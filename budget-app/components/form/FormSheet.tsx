@@ -12,7 +12,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography } from '@/utils/design-system';
+import { colors, spacing, typography, themed } from '@/utils/design-system';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lightHaptic } from '@/utils/haptics';
 import { formTokens } from './formTokens';
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: themed('rgba(255,255,255,0.22)'),
     marginBottom: spacing.md,
   },
   header: {

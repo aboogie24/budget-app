@@ -31,7 +31,7 @@ import { ErrorState } from '@/components/ErrorState';
 import { BackButton } from '@/components/BackButton';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
-import { colors, spacing, radius, typography, glassEffects, gradients } from '@/utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, gradients, onPrimary } from '@/utils/design-system';
 
 /* ====================================================================
    TYPES
@@ -715,13 +715,13 @@ const TypeToggle = ({
             <Ionicons
               name={seg.icon}
               size={14}
-              color={active ? colors.text : colors.textMuted}
+              color={active ? onPrimary : colors.textMuted}
               style={{ marginRight: spacing.xs }}
             />
             <Text
               style={[
                 typography.smallBold,
-                { fontSize: 12, color: active ? colors.text : colors.textMuted },
+                { fontSize: 12, color: active ? onPrimary : colors.textMuted },
               ]}
             >
               {seg.label}

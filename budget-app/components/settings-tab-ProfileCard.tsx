@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius, typography, glassEffects } from '@/utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, onPrimary } from '@/utils/design-system';
 import { Skeleton } from '@/components/Skeleton';
 
 export interface ProfileCardProps {
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     ...typography.h3,
-    color: colors.text,
+    color: onPrimary,
     fontWeight: '700',
   },
   info: {

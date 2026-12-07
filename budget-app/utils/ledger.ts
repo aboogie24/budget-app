@@ -67,3 +67,40 @@ export function netWorth(accounts: LedgerAccount[]): number {
     return isDebtAccount(a) ? sum - balance : sum + balance;
   }, 0);
 }
+
+/** What is owned and what is owed, each as a positive number. */
+export function assetsAndDebts(accounts: LedgerAccount[]): { assets: number; debts: number } {
+  let assets = 0;
+  let debts = 0;
+  for (const a of accounts) {
+    const balance = a.current_balance || 0;
+    if (isDebtAccount(a)) debts += balance;
+    else assets += balance;
+  }
+  return { assets, debts };
+}
+
+export type CategorySpend = { name: string; spent: number };
+
+/**
+ * This month's spending by category, largest first. At most `top` categories are named;
+ * the rest are added together as "Everything else".
+ */
+export function spendingByCategory(
+  transactions: (LedgerTransaction & { category_name?: string | null })[],
+  now: Date,
+  top = 4,
+): CategorySpend[] {
+  const sums = new Map<string, number>();
+  for (const t of transactions) {
+    if (t.type !== 'expense' || !t.date) continue;
+    const d = new Date(t.date);
+    if (isNaN(d.getTime()) || !sameMonth(d, now)) continue;
+    const name = t.category_name || 'Uncategorized';
+    sums.set(name, (sums.get(name) || 0) + amountOf(t));
+  }
+  const sorted = [...sums.entries()].map(([name, spent]) => ({ name, spent })).sort((a, b) => b.spent - a.spent);
+  if (sorted.length <= top + 1) return sorted;
+  const rest = sorted.slice(top).reduce((sum, c) => sum + c.spent, 0);
+  return [...sorted.slice(0, top), { name: 'Everything else', spent: rest }];
+}

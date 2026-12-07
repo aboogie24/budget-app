@@ -5,7 +5,7 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { web } from '@/utils/webLayout';
+import { DISPLAY_FONT, web } from '@/utils/webLayout';
 
 type Props = { onRegister: () => void; onLogin: () => void };
 
@@ -59,7 +59,6 @@ const SAMPLE_BARS = [
   [70, 55],
   [72, 64],
   [80, 50],
-  [74, 78],
   [90, 58],
   [100, 61],
 ];
@@ -84,34 +83,32 @@ export default function WebIntro({ onRegister, onLogin }: Props) {
         </View>
       </View>
 
-      <View style={[styles.hero, stacked && styles.heroStacked]}>
-        <View style={styles.heroCopy}>
-          <Text style={styles.eyebrow}>Money management for couples</Text>
-          <Text style={styles.headline} accessibilityRole="header">
-            See all your money together, and decide what it does next.
-          </Text>
-          <Text style={styles.lead}>
-            CoupleFlow brings your accounts, budgets, bills and goals into one ledger that you and your partner both
-            keep up to date.
-          </Text>
-          <View style={styles.heroActions}>
-            <Pressable onPress={onRegister} accessibilityRole="link" style={({ hovered }: any) => [styles.primary, styles.large, hovered && styles.primaryHover]}>
-              <Text style={[styles.primaryText, styles.largeText]}>Create your account</Text>
-            </Pressable>
-            <Pressable onPress={onLogin} accessibilityRole="link" style={({ hovered }: any) => [styles.secondary, styles.large, hovered && styles.ghostHover]}>
-              <Text style={[styles.ghostText, styles.largeText]}>Log in</Text>
-            </Pressable>
-          </View>
+      <View style={styles.hero}>
+        <Text style={styles.eyebrow}>Money management for couples</Text>
+        <Text style={[styles.headline, stacked && styles.headlineSmall]} accessibilityRole="header">
+          See all your money together, and decide what it does next.
+        </Text>
+        <Text style={styles.lead}>
+          CoupleFlow brings your accounts, budgets, bills and goals into one ledger that you and your partner both
+          keep up to date.
+        </Text>
+        <View style={styles.heroActions}>
+          <Pressable onPress={onRegister} accessibilityRole="link" style={({ hovered }: any) => [styles.primary, styles.large, hovered && styles.primaryHover]}>
+            <Text style={[styles.primaryText, styles.largeText]}>Create your account</Text>
+          </Pressable>
+          <Pressable onPress={onLogin} accessibilityRole="link" style={({ hovered }: any) => [styles.secondary, styles.large, hovered && styles.ghostHover]}>
+            <Text style={[styles.ghostText, styles.largeText]}>Log in</Text>
+          </Pressable>
         </View>
+      </View>
 
-        <View style={styles.preview} accessibilityLabel="Example of the overview page, with sample figures">
+      <View style={[styles.preview, stacked && styles.previewStacked]} accessibilityLabel="Example of the overview page, with sample figures">
+        <View style={[styles.previewColumn, stacked && styles.previewColumnStacked]}>
           <View style={styles.previewHeader}>
-            <View>
-              <Text style={styles.previewLabel}>Net worth</Text>
-              <Text style={styles.previewHero}>$16,080.00</Text>
-            </View>
+            <Text style={styles.previewEyebrow}>Net worth</Text>
             <Text style={styles.sampleTag}>Example</Text>
           </View>
+          <Text style={styles.previewHero}>$13,880.00</Text>
           <View style={styles.previewTiles}>
             {[
               ['Income', '$6,400'],
@@ -120,18 +117,20 @@ export default function WebIntro({ onRegister, onLogin }: Props) {
             ].map(([label, value]) => (
               <View key={label} style={styles.previewTile}>
                 <Text style={styles.previewLabel}>{label}</Text>
-                <Text style={styles.previewTileValue}>{value}</Text>
+                <Text style={[styles.previewTileValue, label === 'Saved' && { color: web.positive }]}>{value}</Text>
               </View>
             ))}
           </View>
-          <View style={styles.previewChart}>
-            {SAMPLE_BARS.map(([income, spent], i) => (
-              <View key={i} style={styles.previewBars}>
-                <View style={[styles.previewBar, { height: `${income}%`, backgroundColor: web.positive }]} />
-                <View style={[styles.previewBar, { height: `${spent}%`, backgroundColor: web.neutralBar }]} />
-              </View>
-            ))}
-          </View>
+        </View>
+        <View style={[styles.previewColumn, styles.previewChart, stacked && styles.previewColumnStacked]}>
+          {SAMPLE_BARS.map(([income, spent], i) => (
+            <View key={i} style={styles.previewBars}>
+              <View style={[styles.previewBar, { height: `${income}%`, backgroundColor: web.accent }]} />
+              <View style={[styles.previewBar, { height: `${spent}%`, backgroundColor: web.neutralBar }]} />
+            </View>
+          ))}
+        </View>
+        <View style={[styles.previewColumn, { flex: 1.3 }, stacked && styles.previewColumnStacked]}>
           {SAMPLE_ROWS.map((r) => (
             <View key={r.name} style={styles.previewRow}>
               <Text style={styles.previewRowName}>{r.name}</Text>
@@ -150,7 +149,7 @@ export default function WebIntro({ onRegister, onLogin }: Props) {
           {FEATURES.map((f) => (
             <View key={f.title} style={[styles.feature, stacked && styles.featureStacked]}>
               <View style={styles.featureIcon}>
-                <Ionicons name={f.icon} size={18} color={web.accent} />
+                <Ionicons name={f.icon} size={20} color={web.accent} />
               </View>
               <Text style={styles.featureTitle}>{f.title}</Text>
               <Text style={styles.featureBody}>{f.body}</Text>
@@ -206,64 +205,67 @@ export default function WebIntro({ onRegister, onLogin }: Props) {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: web.bg },
-  page: { width: '100%', maxWidth: 1120, alignSelf: 'center', paddingHorizontal: 28, paddingBottom: 64 },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 18 },
-  brand: { color: web.text, fontSize: 19, fontWeight: '600' },
-  topActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ghost: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8 },
+  page: { width: '100%', maxWidth: 1136, alignSelf: 'center', paddingHorizontal: 28, paddingBottom: 72 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 20 },
+  brand: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 26, fontWeight: '500' },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  ghost: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 999 },
   ghostHover: { backgroundColor: web.surfaceRaised },
-  ghostText: { color: web.text, fontSize: 14, fontWeight: '500' },
-  secondary: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: web.border },
-  primary: { backgroundColor: web.accent, paddingHorizontal: 16, paddingVertical: 9, borderRadius: 8 },
+  ghostText: { color: web.text, fontSize: 15, fontWeight: '600' },
+  secondary: { paddingHorizontal: 20, minHeight: 44, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: web.border, backgroundColor: web.surface },
+  primary: { backgroundColor: web.accent, paddingHorizontal: 20, minHeight: 44, justifyContent: 'center', borderRadius: 999 },
   primaryHover: { opacity: 0.9 },
-  primaryText: { color: '#fff', fontSize: 14, fontWeight: '600' },
-  large: { paddingHorizontal: 22, paddingVertical: 13 },
-  largeText: { fontSize: 16 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 48, paddingTop: 48, paddingBottom: 56 },
-  heroStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 32 },
-  heroCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { color: web.accent, fontSize: 14, fontWeight: '500', marginBottom: 14 },
-  headline: { color: web.text, fontSize: 44, lineHeight: 52, fontWeight: '600', letterSpacing: -0.5 },
-  lead: { color: web.textMuted, fontSize: 18, lineHeight: 28, marginTop: 18, maxWidth: 520 },
-  heroActions: { flexDirection: 'row', gap: 12, marginTop: 28, flexWrap: 'wrap' },
-  preview: { flex: 1, minWidth: 0, backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 14, padding: 22 },
-  previewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  primaryText: { color: web.onAccent, fontSize: 15, fontWeight: '600' },
+  large: { paddingHorizontal: 26, minHeight: 48 },
+  largeText: { fontSize: 15 },
+  hero: { alignItems: 'center', paddingTop: 52, paddingBottom: 44, gap: 18 },
+  eyebrow: { color: web.accent, fontSize: 12, fontWeight: '600', letterSpacing: 1.2, textTransform: 'uppercase' },
+  headline: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 58, lineHeight: 63, fontWeight: '500', letterSpacing: -0.5, textAlign: 'center', maxWidth: 820 },
+  headlineSmall: { fontSize: 44, lineHeight: 49 },
+  lead: { color: web.textMuted, fontSize: 18, lineHeight: 27, textAlign: 'center', maxWidth: 600 },
+  heroActions: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 8, flexWrap: 'wrap' },
+  preview: { flexDirection: 'row', gap: 28, backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 20, padding: 28 },
+  previewStacked: { flexDirection: 'column' },
+  previewColumn: { flex: 1, minWidth: 0 },
+  // Stacked, each block takes its own height instead of sharing the card's.
+  previewColumnStacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  previewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  previewEyebrow: { color: web.textMuted, fontSize: 11, letterSpacing: 0.9, textTransform: 'uppercase' },
   previewLabel: { color: web.textMuted, fontSize: 12 },
-  previewHero: { color: web.text, fontSize: 30, fontWeight: '600', fontVariant: ['tabular-nums'], marginTop: 2 },
-  sampleTag: { color: web.textMuted, fontSize: 12, borderWidth: 1, borderColor: web.border, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  previewTiles: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  previewTile: { flex: 1, backgroundColor: web.surfaceRaised, borderRadius: 8, padding: 12 },
-  previewTileValue: { color: web.text, fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'], marginTop: 2 },
-  previewChart: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, height: 84, marginVertical: 18 },
-  previewBars: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: '100%' },
-  previewBar: { flex: 1, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
-  previewRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: web.border, paddingVertical: 9 },
-  previewRowName: { color: web.text, fontSize: 14, flex: 2 },
-  previewRowCategory: { color: web.textMuted, fontSize: 13, flex: 1 },
-  previewRowAmount: { color: web.text, fontSize: 14, fontVariant: ['tabular-nums'], width: 100, textAlign: 'right' },
-  section: { paddingVertical: 36, borderTopWidth: 1, borderTopColor: web.border },
-  sectionTitle: { color: web.text, fontSize: 24, fontWeight: '600', marginBottom: 22 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  feature: { width: '31.8%', backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 12, padding: 20 },
-  featureStacked: { width: '48.5%' },
-  featureIcon: { width: 34, height: 34, borderRadius: 8, backgroundColor: web.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  featureTitle: { color: web.text, fontSize: 16, fontWeight: '600' },
-  featureBody: { color: web.textMuted, fontSize: 14, lineHeight: 21, marginTop: 6 },
-  steps: { flexDirection: 'row', gap: 16 },
+  previewHero: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 42, lineHeight: 50, fontWeight: '500', fontVariant: ['tabular-nums'], marginTop: 4 },
+  sampleTag: { color: web.textMuted, fontSize: 12, borderWidth: 1, borderColor: web.border, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
+  previewTiles: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  previewTile: { flex: 1, backgroundColor: web.bg, borderRadius: 12, padding: 12 },
+  previewTileValue: { color: web.text, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'], marginTop: 2 },
+  previewChart: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, height: 150, borderBottomWidth: 1, borderBottomColor: web.border },
+  previewBars: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: '100%' },
+  previewBar: { flex: 1, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: web.border, paddingVertical: 11 },
+  previewRowName: { color: web.text, fontSize: 14, fontWeight: '500', flex: 2 },
+  previewRowCategory: { color: web.textMuted, fontSize: 14, flex: 1 },
+  previewRowAmount: { color: web.text, fontSize: 14, fontVariant: ['tabular-nums'], textAlign: 'right' },
+  section: { paddingTop: 56 },
+  sectionTitle: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 32, fontWeight: '500', marginBottom: 24 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
+  feature: { width: '31.5%', backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 16, padding: 24 },
+  featureStacked: { width: '48.2%' },
+  featureIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: web.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  featureTitle: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 21, lineHeight: 26, fontWeight: '500' },
+  featureBody: { color: web.textMuted, fontSize: 15, lineHeight: 22, marginTop: 6 },
+  steps: { flexDirection: 'row', gap: 20 },
   step: { flex: 1, flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   stepNumber: {
     color: web.accent,
     fontSize: 14,
     fontWeight: '600',
-    width: 30,
-    height: 30,
-    lineHeight: 30,
+    width: 34,
+    height: 34,
+    lineHeight: 34,
     textAlign: 'center',
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: web.border,
+    borderRadius: 17,
+    backgroundColor: web.accentSoft,
   },
-  trust: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
-  closing: { alignItems: 'center', paddingTop: 48 },
-  closingTitle: { color: web.text, fontSize: 28, fontWeight: '600' },
+  trust: { flexDirection: 'row', gap: 14, alignItems: 'flex-start', marginTop: 56, backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 16, padding: 24, paddingTop: 24 },
+  closing: { alignItems: 'center', paddingTop: 64 },
+  closingTitle: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 36, fontWeight: '500' },
 });

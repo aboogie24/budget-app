@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import { api } from '../../utils/apiClient';
-import { colors, spacing, radius, typography, glassEffects } from '../../utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, onPrimary, themed, themedBorder } from '../../utils/design-system';
 import GradientBackground from '../../components/GradientBackground';
 import Markdown from 'react-native-markdown-display';
 import { useEntitlements } from '@/hooks/useEntitlements';
@@ -66,11 +66,11 @@ const mdStyles = StyleSheet.create({
   fence: { backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 8, padding: 12, marginVertical: 8 },
   code_block: { color: '#e0e0f0', fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13 },
   blockquote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 12, marginVertical: 6, opacity: 0.9 },
-  hr: { backgroundColor: 'rgba(255,255,255,0.1)', height: 1, marginVertical: 12 },
-  table: { borderColor: 'rgba(255,255,255,0.1)' },
+  hr: { backgroundColor: themed('rgba(255,255,255,0.1)'), height: 1, marginVertical: 12 },
+  table: { borderColor: themedBorder('rgba(255,255,255,0.1)') },
   th: { backgroundColor: 'rgba(124,58,237,0.1)', padding: 8 },
-  td: { padding: 8, borderColor: 'rgba(255,255,255,0.08)' },
-  tr: { borderBottomWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
+  td: { padding: 8, borderColor: themedBorder('rgba(255,255,255,0.08)') },
+  tr: { borderBottomWidth: 1, borderColor: themedBorder('rgba(255,255,255,0.06)') },
   link: { color: colors.accent, textDecorationLine: 'underline' as const },
   paragraph: { marginTop: 2, marginBottom: 6 },
 });
@@ -506,7 +506,7 @@ export default function AIChatScreen() {
                     accessibilityLabel={`Approve: ${a.summary}`}
                   >
                     {isResolving ? (
-                      <ActivityIndicator size="small" color={colors.text} />
+                      <ActivityIndicator size="small" color={onPrimary} />
                     ) : (
                       <Text style={styles.actionApproveText}>Approve</Text>
                     )}
@@ -1131,7 +1131,7 @@ const styles = StyleSheet.create({
   },
   capBannerCtaText: {
     ...typography.smallBold,
-    color: colors.text,
+    color: onPrimary,
   },
   capBannerLink: {
     ...typography.caption,

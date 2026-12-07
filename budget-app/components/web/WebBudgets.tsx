@@ -8,13 +8,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { v4 as uuidv4 } from 'uuid';
 import { api } from '@/utils/apiClient';
-import { web } from '@/utils/webLayout';
+import { DISPLAY_FONT, web } from '@/utils/webLayout';
 import { budgetRows, parseBudgetAmount, type BudgetRow, type Category, type Summary } from './budgetRows';
 import { formatMoney } from './format';
 
 const STATE_COLOR: Record<BudgetRow['state'], string> = {
   ok: web.positive,
-  close: '#e0a43a',
+  close: '#B7791F',
   over: web.negative,
   unbudgeted: web.neutralBar,
 };
@@ -252,47 +252,47 @@ function Tile({ label, value, color }: { label: string; value: string; color?: s
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: web.bg },
-  content: { padding: 28, gap: 16, maxWidth: 1080, width: '100%', alignSelf: 'center' },
+  content: { paddingHorizontal: 40, paddingTop: 36, paddingBottom: 48, gap: 20, maxWidth: 1120, width: '100%', alignSelf: 'center' },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  h1: { color: web.text, fontSize: 24, fontWeight: '600' },
+  h1: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 34, lineHeight: 38, fontWeight: '500' },
   muted: { color: web.textMuted, fontSize: 14 },
-  label: { color: web.textMuted, fontSize: 13 },
+  label: { color: web.textMuted, fontSize: 11, letterSpacing: 0.9, textTransform: 'uppercase' },
   monthSwitch: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   monthName: { color: web.text, fontSize: 14, fontWeight: '500', minWidth: 130, textAlign: 'center' },
-  iconButton: { width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: web.border, alignItems: 'center', justifyContent: 'center', backgroundColor: web.surface },
-  tiles: { flexDirection: 'row', gap: 16 },
-  tile: { flex: 1, backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 12, padding: 16 },
-  tileValue: { color: web.text, fontSize: 20, fontWeight: '600', fontVariant: ['tabular-nums'], marginTop: 4 },
-  card: { backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 8 },
+  iconButton: { width: 40, height: 40, borderRadius: 999, borderWidth: 1, borderColor: web.border, alignItems: 'center', justifyContent: 'center', backgroundColor: web.surface },
+  tiles: { flexDirection: 'row', gap: 20 },
+  tile: { flex: 1, backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 16, padding: 24 },
+  tileValue: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 28, fontWeight: '500', fontVariant: ['tabular-nums'], marginTop: 6 },
+  card: { backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 16, paddingHorizontal: 28, paddingVertical: 10 },
   state: { alignItems: 'center', gap: 8, paddingVertical: 48 },
-  stateTitle: { color: web.text, fontSize: 16, fontWeight: '600' },
-  secondary: { borderWidth: 1, borderColor: web.border, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: web.surfaceRaised },
+  stateTitle: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 22, fontWeight: '500' },
+  secondary: { borderWidth: 1, borderColor: web.border, borderRadius: 999, paddingHorizontal: 18, minHeight: 40, justifyContent: 'center', backgroundColor: web.surface },
   secondaryText: { color: web.text, fontSize: 14, fontWeight: '500' },
-  tr: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: web.border, paddingVertical: 12, paddingHorizontal: 4, gap: 16 },
+  tr: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderTopColor: web.border, paddingVertical: 14, gap: 16 },
   thead: { borderTopWidth: 0, paddingVertical: 10 },
-  th: { color: web.textMuted, fontSize: 12 },
+  th: { color: web.textMuted, fontSize: 11, letterSpacing: 0.9, textTransform: 'uppercase' },
   td: { color: web.text, fontSize: 14, fontVariant: ['tabular-nums'] },
   right: { textAlign: 'right' },
   tag: { color: web.textMuted, fontSize: 12, marginTop: 2 },
   colName: { flex: 2, minWidth: 0 },
   colBar: { flex: 2 },
   colNum: { width: 120, textAlign: 'right' },
-  track: { height: 8, borderRadius: 4, backgroundColor: web.surfaceRaised, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4 },
+  track: { height: 8, borderRadius: 999, backgroundColor: web.bg, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 999 },
   input: {
     color: web.text,
     fontSize: 14,
     textAlign: 'right',
     borderWidth: 1,
     borderColor: web.accent,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    backgroundColor: web.bg,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: web.surface,
     outlineStyle: 'none' as any,
   },
   editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginTop: 4 },
-  link: { color: web.accent, fontSize: 13 },
+  link: { color: web.accent, fontSize: 13, fontWeight: '500' },
   dimLink: { color: web.textMuted, fontSize: 13 },
   error: { color: web.negative, fontSize: 12, textAlign: 'right', marginTop: 2 },
 });

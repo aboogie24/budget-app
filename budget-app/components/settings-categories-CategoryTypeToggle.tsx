@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, AccessibilityInfo } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius, typography, glassEffects } from '@/utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, onPrimary } from '@/utils/design-system';
 
 export type CategoryType = 'expense' | 'income';
 
@@ -55,7 +55,7 @@ export function CategoryTypeToggle({ value, onChange }: Props) {
             <Ionicons
               name={seg.icon}
               size={15}
-              color={active ? colors.text : colors.textMuted}
+              color={active ? onPrimary : colors.textMuted}
               style={styles.icon}
             />
             <Text
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     ...typography.smallBold,
   },
   segmentTextActive: {
-    color: colors.text,
+    color: onPrimary,
   },
   segmentTextInactive: {
     color: colors.textMuted,

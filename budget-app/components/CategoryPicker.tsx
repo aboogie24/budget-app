@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { themed, themedBorder } from '@/utils/design-system';
 import {
   View,
   Text,
@@ -165,7 +166,7 @@ export default function CategoryPicker({
         name: newCategoryName.trim(),
         user_id: userId,
         type: type ?? 'expense',
-        color: '#a855f7',
+        color: themed('#a855f7'),
       };
       const created = await api.post<Category>('/auth/categories', payload);
       if (created) {
@@ -186,7 +187,7 @@ export default function CategoryPicker({
   const renderParent = ({ item }: { item: Category }) => {
     const isExpanded = expandedIds.has(item.id) || search.trim().length > 0;
     const hasSubs = (item.subcategories ?? []).length > 0;
-    const iconColor = item.color ?? '#a855f7';
+    const iconColor = item.color ?? themed('#a855f7');
 
     return (
       <View style={styles.parentSection}>
@@ -208,13 +209,13 @@ export default function CategoryPicker({
           <Text style={styles.parentName}>{item.name}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {selectedId === item.id && (
-              <Ionicons name="checkmark-circle" size={22} color="#a855f7" />
+              <Ionicons name="checkmark-circle" size={22} color={themed('#a855f7')} />
             )}
             {hasSubs && (
               <Ionicons
                 name={isExpanded ? 'chevron-up' : 'chevron-down'}
                 size={18}
-                color="#94a3b8"
+                color={themed('#94a3b8')}
               />
             )}
           </View>
@@ -238,7 +239,7 @@ export default function CategoryPicker({
                 </View>
                 <Text style={styles.subName}>{sub.name}</Text>
                 {selectedId === sub.id && (
-                  <Ionicons name="checkmark-circle" size={20} color="#a855f7" />
+                  <Ionicons name="checkmark-circle" size={20} color={themed('#a855f7')} />
                 )}
               </TouchableOpacity>
             ))}
@@ -255,17 +256,17 @@ export default function CategoryPicker({
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Select Category</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-            <Ionicons name="close" size={24} color="#e5e7eb" />
+            <Ionicons name="close" size={24} color={themed('#e5e7eb')} />
           </TouchableOpacity>
         </View>
 
         {/* Search */}
         <View style={styles.searchWrapper}>
-          <Ionicons name="search" size={18} color="#94a3b8" style={{ marginRight: 8 }} />
+          <Ionicons name="search" size={18} color={themed('#94a3b8')} style={{ marginRight: 8 }} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search categories..."
-            placeholderTextColor="#64748b"
+            placeholderTextColor={themed('#64748b')}
             value={search}
             onChangeText={setSearch}
             autoCapitalize="none"
@@ -273,7 +274,7 @@ export default function CategoryPicker({
           />
           {search.length > 0 && (
             <TouchableOpacity onPress={() => setSearch('')}>
-              <Ionicons name="close-circle" size={18} color="#64748b" />
+              <Ionicons name="close-circle" size={18} color={themed('#64748b')} />
             </TouchableOpacity>
           )}
         </View>
@@ -281,7 +282,7 @@ export default function CategoryPicker({
         {/* Category list */}
         {loading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#a855f7" />
+            <ActivityIndicator size="large" color={themed('#a855f7')} />
             <Text style={styles.loadingText}>Loading categories...</Text>
           </View>
         ) : (
@@ -309,7 +310,7 @@ export default function CategoryPicker({
               <TextInput
                 style={styles.addInput}
                 placeholder="New category name..."
-                placeholderTextColor="#64748b"
+                placeholderTextColor={themed('#64748b')}
                 value={newCategoryName}
                 onChangeText={setNewCategoryName}
                 autoFocus
@@ -334,7 +335,7 @@ export default function CategoryPicker({
                   setNewCategoryName('');
                 }}
               >
-                <Ionicons name="close" size={20} color="#94a3b8" />
+                <Ionicons name="close" size={20} color={themed('#94a3b8')} />
               </TouchableOpacity>
             </View>
           ) : (
@@ -342,7 +343,7 @@ export default function CategoryPicker({
               style={styles.addCustomBtn}
               onPress={() => setShowAddInput(true)}
             >
-              <Ionicons name="add-circle-outline" size={20} color="#a855f7" />
+              <Ionicons name="add-circle-outline" size={20} color={themed('#a855f7')} />
               <Text style={styles.addCustomText}>Add Custom Category</Text>
             </TouchableOpacity>
           )}
@@ -355,7 +356,7 @@ export default function CategoryPicker({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0f0a1e',
+    backgroundColor: themed('#0f0a1e'),
   },
   header: {
     flexDirection: 'row',
@@ -368,31 +369,31 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#f8fafc',
+    color: themed('#f8fafc'),
   },
   closeBtn: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: themed('rgba(255,255,255,0.08)'),
     alignItems: 'center',
     justifyContent: 'center',
   },
   searchWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: themed('rgba(255,255,255,0.06)'),
     borderRadius: 12,
     paddingHorizontal: 14,
     marginHorizontal: 16,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: themedBorder('rgba(255,255,255,0.08)'),
   },
   searchInput: {
     flex: 1,
     paddingVertical: 12,
-    color: '#f8fafc',
+    color: themed('#f8fafc'),
     fontSize: 15,
   },
   loadingContainer: {
@@ -402,14 +403,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingText: {
-    color: '#94a3b8',
+    color: themed('#94a3b8'),
     fontSize: 14,
   },
   parentSection: {
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: themed('rgba(255,255,255,0.05)'),
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: themedBorder('rgba(255,255,255,0.08)'),
     marginBottom: 10,
     overflow: 'hidden',
   },
@@ -430,11 +431,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: '#f8fafc',
+    color: themed('#f8fafc'),
   },
   subsContainer: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
+    borderTopColor: themedBorder('rgba(255,255,255,0.06)'),
     paddingVertical: 4,
   },
   subRow: {
@@ -456,7 +457,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: '500',
-    color: '#cbd5e1',
+    color: themed('#cbd5e1'),
   },
   emptyContainer: {
     alignItems: 'center',
@@ -465,7 +466,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: {
-    color: '#64748b',
+    color: themed('#64748b'),
     fontSize: 15,
   },
   addSection: {
@@ -473,9 +474,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: '#0f0a1e',
+    backgroundColor: themed('#0f0a1e'),
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.08)',
+    borderTopColor: themedBorder('rgba(255,255,255,0.08)'),
     padding: 16,
     paddingBottom: 36,
   },
@@ -491,7 +492,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(168,85,247,0.3)',
   },
   addCustomText: {
-    color: '#a855f7',
+    color: themed('#a855f7'),
     fontSize: 15,
     fontWeight: '700',
   },
@@ -502,20 +503,20 @@ const styles = StyleSheet.create({
   },
   addInput: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: themed('rgba(255,255,255,0.06)'),
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#f8fafc',
+    color: themed('#f8fafc'),
     fontSize: 15,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: themedBorder('rgba(255,255,255,0.08)'),
   },
   addConfirmBtn: {
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#7c3aed',
+    backgroundColor: themed('#7c3aed'),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -523,7 +524,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: themed('rgba(255,255,255,0.06)'),
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, Switch, StyleSheet } from 'react-native';
-import { spacing, typography } from '@/utils/design-system';
+import { spacing, typography, themed } from '@/utils/design-system';
 import { lightHaptic } from '@/utils/haptics';
 import { formTokens } from './formTokens';
 
@@ -37,8 +37,8 @@ export function FormSwitchRow({
           lightHaptic();
           onValueChange(v);
         }}
-        trackColor={{ false: 'rgba(255,255,255,0.12)', true: `${tint}88` }}
-        thumbColor={value ? '#fff' : '#94a3b8'}
+        trackColor={{ false: themed('rgba(255,255,255,0.12)'), true: `${tint}88` }}
+        thumbColor={value ? '#fff' : themed('#94a3b8')}
         accessibilityLabel={label}
       />
     </View>

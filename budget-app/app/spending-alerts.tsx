@@ -28,6 +28,7 @@ import {
   spacing,
   radius,
   typography,
+  themedBorder,
 } from '@/utils/design-system';
 
 type Alert = {
@@ -873,7 +874,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.xxl,
     borderTopRightRadius: radius.xxl,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: themedBorder('rgba(255,255,255,0.2)'),
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.xxl,

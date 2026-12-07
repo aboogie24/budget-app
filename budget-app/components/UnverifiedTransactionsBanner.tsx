@@ -1,4 +1,5 @@
 import React from 'react';
+import { themed } from '@/utils/design-system';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -61,7 +62,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.45)',
+    color: themed('rgba(255, 255, 255, 0.45)'),
     marginTop: 2,
   },
   actionWrapper: {

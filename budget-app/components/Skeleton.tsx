@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { themed } from '@/utils/design-system';
 import { Animated, View, StyleProp, ViewStyle } from 'react-native';
 
 type SkeletonProps = {
@@ -34,7 +35,7 @@ export function Skeleton({ width = '100%', height = 16, borderRadius = 6, style 
           width: width as any,
           height,
           borderRadius,
-          backgroundColor: 'rgba(255,255,255,0.08)',
+          backgroundColor: themed('rgba(255,255,255,0.08)'),
           opacity,
         },
         style,

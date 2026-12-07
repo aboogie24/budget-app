@@ -1,4 +1,4 @@
-import { StyleSheet, ViewStyle, TextStyle, Dimensions } from 'react-native';
+import { StyleSheet, ViewStyle, TextStyle, Dimensions, Platform } from 'react-native';
 
 /**
  * CoupleFlow Design System
@@ -8,7 +8,7 @@ import { StyleSheet, ViewStyle, TextStyle, Dimensions } from 'react-native';
  */
 
 // ─── COLOR PALETTE ───
-export const colors = {
+const darkColors = {
   // Primary & Gradients
   primary: '#7c3aed',        // Purple
   primary2: '#a855f7',       // Light purple/violet
@@ -44,6 +44,84 @@ export const colors = {
   glassStrong: 'rgba(255,255,255,0.12)',
 };
 
+// "Paper": the light look of the web app, in a browser at any width. The iPhone and Android
+// apps keep the dark palette above.
+const paperColors: typeof darkColors = {
+  primary: '#5B32A8',        // Plum: buttons and the start of the button gradient
+  primary2: '#6D3FC0',       // Plum accent for links, icons and selected states
+  accent: '#7A4BD0',
+
+  bg: '#F3F0EA',             // Warm paper behind every page
+  surface: '#FFFFFF',        // Cards
+  surface2: '#FAF8F4',       // Raised or hovered surface
+  surfaceDark: '#EBE7DF',
+
+  text: '#24202B',
+  textMuted: '#6A6472',
+  textDark: '#8A8492',       // Placeholders
+
+  success: '#1F7A4D',
+  successDeep: '#1F7A4D',
+  warning: '#9A6700',
+  error: '#B4372F',
+  info: '#2563C9',
+
+  border: '#E4DFD5',
+  borderLight: 'rgba(36,32,43,0.08)',
+  borderGlass: '#E4DFD5',
+
+  // On paper a "glass" card is a plain white card with a hairline border.
+  glassLight: '#FFFFFF',
+  glassMedium: '#FFFFFF',
+  glassStrong: '#FAF8F4',
+};
+
+export const isPaper = Platform.OS === 'web';
+
+export const colors = isPaper ? paperColors : darkColors;
+
+/** Text and icons on a filled plum button or a coloured banner, in either palette. */
+export const onPrimary = isPaper ? '#FFFFFF' : darkColors.text;
+
+/** Serif for page titles and large figures on the web; the system font everywhere else. */
+export const displayFont = isPaper ? 'Newsreader, "Iowan Old Style", Georgia, serif' : undefined;
+
+// ─── COLOURS WRITTEN INLINE ───
+// Some screens spell a dark-theme colour out instead of using a token. `themed` leaves it alone
+// on the phone and gives its Paper equivalent in a browser.
+const PAPER_EQUIVALENT: Record<string, string> = {
+  '#f8fafc': '#24202B',
+  '#f1f5f9': '#24202B',
+  '#e5e7eb': '#24202B',
+  '#e2e8f0': '#24202B',
+  '#cbd5e1': '#4A4553',
+  '#94a3b8': '#6A6472',
+  '#64748b': '#8A8492',
+  '#a855f7': '#6D3FC0',
+  '#7c3aed': '#5B32A8',
+  '#c084fc': '#7A4BD0',
+  '#0f172a': '#F3F0EA',
+  '#1a2e5e': '#F3F0EA',
+  '#0f0a1e': '#FFFFFF',
+  '#1e293b': '#FFFFFF',
+};
+
+const WHITE_GLASS = /^rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/;
+
+/** A text, icon or background colour written for the dark theme. */
+export function themed(dark: string): string {
+  if (!isPaper) return dark;
+  if (WHITE_GLASS.test(dark)) return '#FFFFFF';
+  return PAPER_EQUIVALENT[dark.toLowerCase()] ?? dark;
+}
+
+/** A border or divider colour written for the dark theme. */
+export function themedBorder(dark: string): string {
+  if (!isPaper) return dark;
+  if (WHITE_GLASS.test(dark)) return '#E4DFD5';
+  return PAPER_EQUIVALENT[dark.toLowerCase()] ?? dark;
+}
+
 // ─── CHART CATEGORICAL PALETTE ───
 // Fixed-order series hues for charts. Deliberately EXCLUDES the status tokens
 // (success/warning/error) so a category never accidentally reads as
@@ -65,9 +143,9 @@ export const chartCategorical = [
 // ─── GRADIENT DEFINITIONS ───
 export const gradients = {
   // Background gradients
-  bgDark: ['#0f172a', '#1a1040', '#0f172a'] as const,
-  bgDarkPurple: ['#0f172a', '#1a0a40', '#0f172a'] as const,
-  bgDeep: ['#0a0e27', '#0f172a', '#0a0e27'] as const,
+  bgDark: (isPaper ? ['#F3F0EA', '#F3F0EA', '#F3F0EA'] : ['#0f172a', '#1a1040', '#0f172a']) as readonly [string, string, string],
+  bgDarkPurple: (isPaper ? ['#F3F0EA', '#F3F0EA', '#F3F0EA'] : ['#0f172a', '#1a0a40', '#0f172a']) as readonly [string, string, string],
+  bgDeep: (isPaper ? ['#F3F0EA', '#F3F0EA', '#F3F0EA'] : ['#0a0e27', '#0f172a', '#0a0e27']) as readonly [string, string, string],
 
   // Accent gradients (purple to violet)
   primaryGradient: [colors.primary, colors.primary2] as const,
@@ -98,7 +176,7 @@ export const glassEffects = {
   glassEnhanced: {
     backgroundColor: colors.glassMedium,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: isPaper ? colors.border : 'rgba(255,255,255,0.15)',
     borderRadius: 16,
     overflow: 'hidden' as const,
   } as ViewStyle,
@@ -107,7 +185,7 @@ export const glassEffects = {
   glassStrong: {
     backgroundColor: colors.glassStrong,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: isPaper ? colors.border : 'rgba(255,255,255,0.2)',
     borderRadius: 16,
     overflow: 'hidden' as const,
   } as ViewStyle,
@@ -116,12 +194,12 @@ export const glassEffects = {
   glassFloating: {
     backgroundColor: colors.glassMedium,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
+    borderColor: isPaper ? colors.border : 'rgba(255,255,255,0.12)',
     borderRadius: 20,
     overflow: 'hidden' as const,
     // Add shadow for elevation (React Native style)
     shadowColor: '#000',
-    shadowOpacity: 0.2,
+    shadowOpacity: isPaper ? 0.08 : 0.2,
     shadowOffset: { width: 0, height: 8 },
     shadowRadius: 16,
     elevation: 8,

@@ -25,6 +25,7 @@ import {
   gradients,
   commonStyles,
   getValueColor,
+  onPrimary,
 } from '@/utils/design-system';
 import { BackButton } from '@/components/BackButton';
 import {
@@ -1003,7 +1004,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyCtaText: {
-    color: colors.text,
+    color: onPrimary,
     ...typography.button,
   },
 

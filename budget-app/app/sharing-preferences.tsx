@@ -27,6 +27,7 @@ import {
   typography,
   glassEffects,
   gradients,
+  onPrimary,
 } from '@/utils/design-system';
 
 type SharingPrefs = {
@@ -634,9 +635,9 @@ export default function SharingPreferencesScreen() {
               style={[styles.saveBtnInner, saving && { opacity: 0.7 }]}
             >
               {saving ? (
-                <ActivityIndicator size="small" color={colors.text} />
+                <ActivityIndicator size="small" color={onPrimary} />
               ) : (
-                <Ionicons name="checkmark" size={18} color={colors.text} />
+                <Ionicons name="checkmark" size={18} color={onPrimary} />
               )}
               <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save Preferences'}</Text>
             </LinearGradient>
@@ -686,7 +687,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     ...typography.smallBold,
-    color: colors.text,
+    color: onPrimary,
   },
 
   // Master row
@@ -855,7 +856,7 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
 
   // Footer

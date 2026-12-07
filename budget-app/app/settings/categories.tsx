@@ -34,6 +34,7 @@ import {
   typography,
   glassEffects,
   gradients,
+  onPrimary,
 } from '@/utils/design-system';
 import { CategoryTypeToggle } from '@/components/settings-categories-CategoryTypeToggle';
 
@@ -765,7 +766,7 @@ export default function CategorySettings() {
                     style={[styles.saveBtn, editSaving && { opacity: 0.6 }]}
                   >
                     {editSaving ? (
-                      <ActivityIndicator size="small" color={colors.text} />
+                      <ActivityIndicator size="small" color={onPrimary} />
                     ) : (
                       <Text style={styles.saveBtnText}>
                         {editData?.isNew ? 'Create' : 'Save Changes'}
@@ -1103,5 +1104,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  saveBtnText: { ...typography.button, color: colors.text, fontWeight: '700' },
+  saveBtnText: { ...typography.button, color: onPrimary, fontWeight: '700' },
 });

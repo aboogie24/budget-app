@@ -1,5 +1,5 @@
 import { StyleSheet, type TextStyle } from 'react-native';
-import { colors, spacing, radius, typography, glassEffects } from '@/utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, onPrimary } from '@/utils/design-system';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -53,7 +53,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     borderRadius: radius.lg,
   },
-  ctaText: { color: colors.text, ...typography.button },
+  ctaText: { color: onPrimary, ...typography.button },
   ghostCta: {
     ...glassEffects.glass,
     marginTop: spacing.md,

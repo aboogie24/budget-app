@@ -8,7 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { fetchAccountBalances } from '@/utils/api';
 import { isDebtAccount } from '@/utils/ledger';
-import { SIDEBAR_WIDTH, useIsWideWeb, web } from '@/utils/webLayout';
+import { usePaperFonts } from '@/utils/paperFonts';
+import { DISPLAY_FONT, SIDEBAR_WIDTH, useIsWideWeb, web } from '@/utils/webLayout';
 import { formatMoney } from './format';
 
 type NavItem = { label: string; icon: keyof typeof Ionicons.glyphMap; href: Href; match: string[] };
@@ -39,6 +40,7 @@ export function showsSidebar(pathname: string | null | undefined): boolean {
 type SidebarAccount = { id: string; name: string; type?: string; current_balance?: number | null };
 
 export default function WebShell({ children }: { children: React.ReactNode }) {
+  usePaperFonts();
   const wide = useIsWideWeb();
   const pathname = usePathname();
   const router = useRouter();
@@ -84,7 +86,7 @@ export default function WebShell({ children }: { children: React.ReactNode }) {
                 accessibilityState={{ selected: active }}
                 style={({ hovered }: any) => [styles.navItem, active && styles.navItemActive, hovered && !active && styles.navItemHover]}
               >
-                <Ionicons name={item.icon} size={17} color={active ? web.accent : web.textMuted} />
+                <Ionicons name={item.icon} size={18} color={active ? web.accent : web.textMuted} />
                 <Text style={[styles.navLabel, active && styles.navLabelActive]}>{item.label}</Text>
               </Pressable>
             );
@@ -115,7 +117,7 @@ export default function WebShell({ children }: { children: React.ReactNode }) {
           accessibilityRole="button"
           style={({ hovered }: any) => [styles.addButton, hovered && { opacity: 0.9 }]}
         >
-          <Ionicons name="add" size={17} color="#fff" />
+          <Ionicons name="add" size={17} color={web.onAccent} />
           <Text style={styles.addButtonText}>Add transaction</Text>
         </Pressable>
       </View>
@@ -131,32 +133,32 @@ const styles = StyleSheet.create({
     backgroundColor: web.surface,
     borderRightWidth: 1,
     borderRightColor: web.border,
-    paddingHorizontal: 12,
-    paddingVertical: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 24,
   },
-  brand: { color: web.text, fontSize: 17, fontWeight: '600', paddingHorizontal: 10, marginBottom: 18 },
-  navItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 8, marginBottom: 2 },
+  brand: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 24, fontWeight: '500', paddingHorizontal: 12, marginBottom: 18 },
+  navItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, minHeight: 44, borderRadius: 10, marginBottom: 2 },
   navItemActive: { backgroundColor: web.accentSoft },
-  navItemHover: { backgroundColor: web.surfaceRaised },
+  navItemHover: { backgroundColor: web.bg },
   navLabel: { color: web.textMuted, fontSize: 14 },
   navLabelActive: { color: web.text, fontWeight: '500' },
-  sectionLabel: { color: web.textMuted, fontSize: 12, paddingHorizontal: 10, marginTop: 22, marginBottom: 6 },
-  accountRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 10, paddingVertical: 5 },
+  sectionLabel: { color: web.textMuted, fontSize: 11, letterSpacing: 0.9, textTransform: 'uppercase', paddingHorizontal: 12, marginTop: 26, marginBottom: 8 },
+  accountRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 12, paddingVertical: 6 },
   accountName: { color: web.text, fontSize: 13, flexShrink: 1 },
   accountBalance: { color: web.text, fontSize: 13, fontVariant: ['tabular-nums'] },
-  linkAccount: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6 },
-  linkAccountText: { color: web.accent, fontSize: 13 },
+  linkAccount: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6 },
+  linkAccountText: { color: web.accent, fontSize: 13, fontWeight: '500' },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     backgroundColor: web.accent,
-    borderRadius: 8,
-    paddingVertical: 10,
+    borderRadius: 999,
+    minHeight: 44,
     marginTop: 12,
   },
-  addButtonText: { color: '#fff', fontSize: 14, fontWeight: '500' },
+  addButtonText: { color: web.onAccent, fontSize: 14, fontWeight: '600' },
   page: { flex: 1, minWidth: 0 },
   narrowFrame: { flex: 1, backgroundColor: web.bg, alignItems: 'center' },
   narrowColumn: { flex: 1, width: '100%', maxWidth: 480 },

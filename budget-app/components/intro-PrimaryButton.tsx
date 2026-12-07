@@ -2,7 +2,7 @@ import React from 'react';
 import { Text, StyleSheet, TouchableOpacity, ActivityIndicator, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius, typography, gradients } from '@/utils/design-system';
+import { colors, spacing, radius, typography, gradients, onPrimary } from '@/utils/design-system';
 
 type IntroPrimaryButtonProps = {
   label: string;
@@ -42,11 +42,11 @@ export function IntroPrimaryButton({
         style={styles.inner}
       >
         {loading ? (
-          <ActivityIndicator color={colors.text} />
+          <ActivityIndicator color={onPrimary} />
         ) : (
           <View style={styles.row}>
             <Text style={styles.label}>{label}</Text>
-            <Ionicons name="arrow-forward" size={18} color={colors.text} />
+            <Ionicons name="arrow-forward" size={18} color={onPrimary} />
           </View>
         )}
       </LinearGradient>
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
 });
 
