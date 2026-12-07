@@ -27,7 +27,7 @@ func calculateDebtPayoffTool(conn *sql.DB, userID, householdID string, input jso
 		params.DebtCategory = "attack"
 	}
 
-	// Household-aware debt set (same household_id semantics as get_debts / dashboard summary).
+	// Household-aware debt set (same sharing gate as get_debts).
 	scope := ParseScope("", householdID) // default household when couple
 	hasHH := householdID != ""
 	userP, hhP, args := debtSavingsArgs(scope, userID, householdID, hasHH)
@@ -119,10 +119,10 @@ func projectSavingsTool(conn *sql.DB, userID, householdID string, input json.Raw
 	if params.GoalID != "" {
 		// Specific goal: allow if owned by caller OR visible under household scope.
 		if hasHH && scope == ScopeHousehold {
-			where := savingsScopeWhere(scope, "$2", "$2", hasHH)
+			where := savingsScopeWhere(scope, "$2", "$3", hasHH)
 			query = `SELECT g.id, g.name, COALESCE(g.current_amount, 0), COALESCE(g.target_amount, 0), COALESCE(g.target_date::text, '')
 			         FROM savings_goals g WHERE g.id = $1 AND (` + where + `)`
-			args = []interface{}{params.GoalID, householdID}
+			args = []interface{}{params.GoalID, userID, householdID}
 		} else {
 			where := savingsScopeWhere(scope, "$2", "$3", false)
 			query = `SELECT g.id, g.name, COALESCE(g.current_amount, 0), COALESCE(g.target_amount, 0), COALESCE(g.target_date::text, '')

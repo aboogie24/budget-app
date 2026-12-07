@@ -53,15 +53,20 @@ func TestPartnerShareSubqueryUsesPrefColumn(t *testing.T) {
 
 func TestTxScopeWhereMeVsHousehold(t *testing.T) {
 	me := txScopeWhere(ScopeMe, "$1", "$2", true)
-	if strings.Contains(me, "share_transactions") {
-		t.Fatalf("me scope should not include partner share gate: %s", me)
+	if me != "t.user_id = $1" {
+		t.Fatalf("me scope must be the caller's rows only: %s", me)
 	}
 	hh := txScopeWhere(ScopeHousehold, "$1", "$2", true)
 	if !strings.Contains(hh, "share_transactions") {
 		t.Fatalf("household scope must gate on share_transactions: %s", hh)
 	}
-	if !strings.Contains(hh, "household_id::text") {
-		t.Fatalf("household scope should include household_id rows: %s", hh)
+	// A household tag alone must never be enough: the tag has to be ANDed with
+	// the partner-shares check, not ORed beside it.
+	if strings.Contains(hh, "OR t.household_id::text = $2 OR") {
+		t.Fatalf("household-tagged rows must not bypass share_transactions: %s", hh)
+	}
+	if !strings.Contains(hh, "(t.household_id::text = $2 AND t.user_id IN (SELECT hm.user_id") {
+		t.Fatalf("partner rows need household tag AND sharing partner: %s", hh)
 	}
 }
 
@@ -72,50 +77,62 @@ func TestBudgetGatesKeepSharePrefs(t *testing.T) {
 	}
 }
 
-func TestDebtSavingsHouseholdMatchesSummary(t *testing.T) {
-	// Dashboard Household uses GET /auth/households/summary:
-	//   SUM(...) FROM debt_accounts/savings_goals WHERE household_id = $1
+func TestDebtSavingsHouseholdGatedBySharePrefs(t *testing.T) {
 	d := debtScopeWhere(ScopeHousehold, "$1", "$2", true)
-	if strings.Contains(d, "share_debts") || strings.Contains(d, "is_shared") || strings.Contains(d, "user_id") {
-		t.Fatalf("household debt must be household_id-only like /auth/households/summary: %s", d)
+	if !strings.HasPrefix(d, "(d.user_id = $1 OR (d.household_id::text = $2 AND d.user_id IN ") ||
+		!strings.Contains(d, "sp.share_debts") {
+		t.Fatalf("household debt must be own rows OR tagged rows of a partner sharing debts: %s", d)
 	}
-	if d != "d.household_id::text = $2" {
-		t.Fatalf("expected household_id predicate, got %q", d)
-	}
-
 	s := savingsScopeWhere(ScopeHousehold, "$1", "$2", true)
-	if strings.Contains(s, "share_savings") || strings.Contains(s, "is_shared") || strings.Contains(s, "user_id") {
-		t.Fatalf("household savings must be household_id-only like /auth/households/summary: %s", s)
+	if !strings.HasPrefix(s, "(g.user_id = $1 OR (g.household_id::text = $2 AND g.user_id IN ") ||
+		!strings.Contains(s, "sp.share_savings") {
+		t.Fatalf("household savings must be own rows OR tagged rows of a partner sharing savings: %s", s)
 	}
-	if s != "g.household_id::text = $2" {
-		t.Fatalf("expected household_id predicate, got %q", s)
-	}
-
-	meD := debtScopeWhere(ScopeMe, "$1", "$2", true)
-	if meD != "d.user_id = $1" {
+	if meD := debtScopeWhere(ScopeMe, "$1", "$2", true); meD != "d.user_id = $1" {
 		t.Fatalf("me debt: %q", meD)
 	}
-	meS := savingsScopeWhere(ScopeMe, "$1", "$2", true)
-	if meS != "g.user_id = $1" {
+	if meS := savingsScopeWhere(ScopeMe, "$1", "$2", true); meS != "g.user_id = $1" {
 		t.Fatalf("me savings: %q", meS)
 	}
+	// Solo users never get a partner clause, whatever scope is asked for.
+	if solo := debtScopeWhere(ScopeHousehold, "$1", "$2", false); solo != "d.user_id = $1" {
+		t.Fatalf("solo debt: %q", solo)
+	}
 }
 
-func TestDebtSavingsArgsNoPlaceholderGap(t *testing.T) {
+func TestPartnerShareSubqueryNeedsEveryRowToAllow(t *testing.T) {
+	q := partnerShareSubquery("share_debts", "$2", "$1")
+	// One switched-off row (household row or legacy NULL-household row) hides
+	// the partner — same reading as internal/mcpserver/scope.go.
+	for _, want := range []string{
+		"NOT EXISTS (SELECT 1 FROM sharing_preferences sp",
+		"(sp.household_id::text = $2 OR sp.household_id IS NULL)",
+		"COALESCE(sp.share_debts, true) = false",
+		"hm.user_id != $1",
+	} {
+		if !strings.Contains(q, want) {
+			t.Fatalf("missing %q in %s", want, q)
+		}
+	}
+}
+
+func TestDebtSavingsArgsBindUserAndHousehold(t *testing.T) {
 	userP, hhP, args := debtSavingsArgs(ScopeHousehold, "u1", "hh1", true)
-	if userP != "$1" || hhP != "$1" || len(args) != 1 || args[0] != "hh1" {
+	if userP != "$1" || hhP != "$2" || len(args) != 2 || args[0] != "u1" || args[1] != "hh1" {
 		t.Fatalf("household bind: userP=%s hhP=%s args=%v", userP, hhP, args)
 	}
-	userP, hhP, args = debtSavingsArgs(ScopeMe, "u1", "hh1", true)
+	userP, _, args = debtSavingsArgs(ScopeMe, "u1", "hh1", true)
 	if userP != "$1" || len(args) != 1 || args[0] != "u1" {
-		t.Fatalf("me bind: userP=%s hhP=%s args=%v", userP, hhP, args)
+		t.Fatalf("me bind: userP=%s args=%v", userP, args)
 	}
 }
 
-func TestScopeMetaMentionsSummarySemantics(t *testing.T) {
+func TestScopeMetaNamesEverySharingSwitch(t *testing.T) {
 	meta := scopeMeta(ScopeHousehold, "hh-1")
 	note, _ := meta["scope_note"].(string)
-	if !strings.Contains(note, "households/summary") && !strings.Contains(note, "household_id-tagged") {
-		t.Fatalf("scope_note should describe summary/household_id debt-savings semantics: %s", note)
+	for _, flag := range []string{"share_transactions", "share_budgets", "share_debts", "share_savings"} {
+		if !strings.Contains(note, flag) {
+			t.Fatalf("scope_note should name %s: %s", flag, note)
+		}
 	}
 }

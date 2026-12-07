@@ -8,6 +8,8 @@ import (
 )
 
 // getPartnerStatus returns the partner's pending reviews, shared goals, and shared debts.
+// The caller's own shared goals and debts are always listed; the partner's only
+// when the partner's share_savings / share_debts switch is on.
 func getPartnerStatus(conn *sql.DB, userID, householdID string) (string, error) {
 	if householdID == "" {
 		return `{"error":"No household found. You need to be in a household to view partner status."}`, nil
@@ -48,9 +50,10 @@ func getPartnerStatus(conn *sql.DB, userID, householdID string) (string, error) 
 	savingsRows, err := conn.Query(`
 		SELECT id, name, COALESCE(current_amount, 0), COALESCE(target_amount, 0)
 		FROM savings_goals
-		WHERE (user_id = $1 OR user_id = $2) AND is_shared = true
+		WHERE is_shared = true
+		  AND (user_id = $1 OR (user_id = $2 AND user_id IN `+partnerShareSubquery("share_savings", "$3", "$1")+`))
 		ORDER BY created_at DESC
-	`, userID, partnerID)
+	`, userID, partnerID, householdID)
 	if err != nil {
 		log.Printf("getPartnerStatus shared savings error: %v", err)
 	} else {
@@ -84,9 +87,10 @@ func getPartnerStatus(conn *sql.DB, userID, householdID string) (string, error) 
 	debtRows, err := conn.Query(`
 		SELECT id, name, balance, COALESCE(apr, 0), COALESCE(min_payment, 0)
 		FROM debt_accounts
-		WHERE (user_id = $1 OR user_id = $2) AND is_shared = true
+		WHERE is_shared = true
+		  AND (user_id = $1 OR (user_id = $2 AND user_id IN `+partnerShareSubquery("share_debts", "$3", "$1")+`))
 		ORDER BY balance DESC
-	`, userID, partnerID)
+	`, userID, partnerID, householdID)
 	if err != nil {
 		log.Printf("getPartnerStatus shared debts error: %v", err)
 	} else {

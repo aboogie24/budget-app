@@ -21,7 +21,7 @@ func getFinancialSnapshot(conn *sql.DB, userID, householdID string, input json.R
 	}
 	snapshot["budgeted_monthly_income"] = sumBudgetedMonthlyIncome(conn, budgetWhere, budgetArgs, monthStart, monthEnd)
 
-	// Actuals — calendar month, sharing-gated like GetTransactions / dashboard.
+	// Actuals — calendar month; partner rows only when they share transactions.
 	// Explicit type IN (income, expense) excludes internal transfers (type=transfer).
 	txWhere := txScopeWhere(scope, "$1", "$2", hasHH)
 	txArgs := []interface{}{userID}
@@ -46,7 +46,7 @@ func getFinancialSnapshot(conn *sql.DB, userID, householdID string, input json.R
 	snapshot["cash_flow_this_month"] = actualIncome.Float64 - actualExpenses.Float64
 	snapshot["numbers_note"] = "income_received/expenses/cash_flow are ACTUAL calendar-month transactions (internal transfers excluded via type IN (income, expense)). budgeted_monthly_income is the PLAN — never compare it against actual expenses as if it were money received."
 
-	// Total debt — Household matches /auth/households/summary (household_id only).
+	// Total debt — own, plus a partner's household debts when share_debts is on.
 	debtUserP, debtHhP, debtArgs := debtSavingsArgs(scope, userID, householdID, hasHH)
 	debtWhere := debtScopeWhere(scope, debtUserP, debtHhP, hasHH)
 	var totalDebt sql.NullFloat64
@@ -59,7 +59,7 @@ func getFinancialSnapshot(conn *sql.DB, userID, householdID string, input json.R
 	}
 	snapshot["total_debt"] = totalDebt.Float64
 
-	// Total savings — same household_id-only semantics as the dashboard summary.
+	// Total savings — own, plus a partner's household goals when share_savings is on.
 	savUserP, savHhP, savArgs := debtSavingsArgs(scope, userID, householdID, hasHH)
 	savWhere := savingsScopeWhere(scope, savUserP, savHhP, hasHH)
 	var totalSavings sql.NullFloat64

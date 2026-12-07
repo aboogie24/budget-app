@@ -43,31 +43,44 @@ func ScopeFromInput(input json.RawMessage, householdID string) string {
 	return ParseScope(raw, householdID)
 }
 
-// partnerShareSubquery returns a SQL fragment selecting partner user_ids in the
-// household who opted into sharing the given preference column
-// (share_transactions, share_budgets, share_debts, share_savings). Defaults to
-// true when no sharing_preferences row exists — same gate as
-// handlers/transactions.go and handlers/budgets.go.
+// partnerShareSubquery returns a SQL fragment selecting the user_ids of the
+// OTHER members of the household who share the given kind of data
+// (share_transactions, share_budgets, share_debts, share_savings).
+//
+// A partner with no sharing_preferences row shares by default, as in the app.
+// Where a partner has more than one row (one for this household, one legacy row
+// with no household) EVERY row must allow sharing — the same reading as
+// internal/mcpserver/scope.go, so one switched-off row is always enough to hide.
 func partnerShareSubquery(prefColumn string, hhPlaceholder, userPlaceholder string) string {
 	return "(SELECT hm.user_id FROM household_members hm" +
-		" LEFT JOIN sharing_preferences sp ON sp.user_id = hm.user_id" +
-		" AND (sp.household_id::text = " + hhPlaceholder + " OR sp.household_id IS NULL)" +
 		" WHERE hm.household_id::text = " + hhPlaceholder +
 		" AND hm.user_id != " + userPlaceholder +
-		" AND COALESCE(sp." + prefColumn + ", true) = true)"
+		" AND NOT EXISTS (SELECT 1 FROM sharing_preferences sp" +
+		" WHERE sp.user_id = hm.user_id" +
+		" AND (sp.household_id::text = " + hhPlaceholder + " OR sp.household_id IS NULL)" +
+		" AND COALESCE(sp." + prefColumn + ", true) = false))"
 }
 
-// txScopeWhere is the transaction visibility predicate used by GetTransactions /
-// GetBudgetSummary. Solo: caller's rows. Household: caller's rows OR any row
-// tagged with the household OR partner rows they opted to share.
+// partnerRowsWhere is the shared shape of every "household" predicate for
+// transactions, debts and savings: the caller's own rows (never filtered), plus
+// rows tagged with this household that belong to a partner who shares that
+// kind of data.
+func partnerRowsWhere(alias, prefColumn, userPlaceholder, hhPlaceholder string) string {
+	return "(" + alias + ".user_id = " + userPlaceholder +
+		" OR (" + alias + ".household_id::text = " + hhPlaceholder +
+		" AND " + alias + ".user_id IN " +
+		partnerShareSubquery(prefColumn, hhPlaceholder, userPlaceholder) + "))"
+}
+
+// txScopeWhere is the transaction visibility predicate. Solo / Me: the caller's
+// rows. Household: the caller's rows, plus household-tagged rows of a partner
+// whose share_transactions is on. This is deliberately stricter than the
+// dashboard's GetTransactions, which shows every household-tagged row.
 func txScopeWhere(scope, userPlaceholder, hhPlaceholder string, hasHousehold bool) string {
 	if !hasHousehold || scope == ScopeMe {
 		return "t.user_id = " + userPlaceholder
 	}
-	return "(t.user_id = " + userPlaceholder +
-		" OR t.household_id::text = " + hhPlaceholder +
-		" OR (t.household_id IS NOT NULL AND t.user_id IN " +
-		partnerShareSubquery("share_transactions", hhPlaceholder, userPlaceholder) + "))"
+	return partnerRowsWhere("t", "share_transactions", userPlaceholder, hhPlaceholder)
 }
 
 // budgetScopeWhere mirrors GetBudgetsByUser: own budgets, plus partner budgets
@@ -81,25 +94,24 @@ func budgetScopeWhere(scope, userPlaceholder, hhPlaceholder string, hasHousehold
 		partnerShareSubquery("share_budgets", hhPlaceholder, userPlaceholder) + "))"
 }
 
-// debtScopeWhere matches dashboard Household debt totals from
-// GET /auth/households/summary: Household mode is household_id-tagged rows
-// only. Me mode is the caller's rows. (Do NOT OR in is_shared / share_debts —
-// that diverges from the dashboard summary the acceptance checks against.)
+// debtScopeWhere: Me is the caller's debts. Household is the caller's debts
+// plus household-tagged debts of a partner whose share_debts is on. Stricter
+// than GET /auth/households/summary, which sums every household-tagged debt.
 func debtScopeWhere(scope, userPlaceholder, hhPlaceholder string, hasHousehold bool) string {
 	if !hasHousehold || scope == ScopeMe {
 		return "d.user_id = " + userPlaceholder
 	}
-	return "d.household_id::text = " + hhPlaceholder
+	return partnerRowsWhere("d", "share_debts", userPlaceholder, hhPlaceholder)
 }
 
-// savingsScopeWhere matches dashboard Household savings totals from
-// GET /auth/households/summary: Household mode is household_id-tagged rows
-// only. Me mode is the caller's rows.
+// savingsScopeWhere: Me is the caller's goals. Household is the caller's goals
+// plus household-tagged goals of a partner whose share_savings is on. Stricter
+// than GET /auth/households/summary, which sums every household-tagged goal.
 func savingsScopeWhere(scope, userPlaceholder, hhPlaceholder string, hasHousehold bool) string {
 	if !hasHousehold || scope == ScopeMe {
 		return "g.user_id = " + userPlaceholder
 	}
-	return "g.household_id::text = " + hhPlaceholder
+	return partnerRowsWhere("g", "share_savings", userPlaceholder, hhPlaceholder)
 }
 
 // billsScopeWhere mirrors ListBills (share_budgets gate + is_shared).
@@ -119,18 +131,19 @@ func scopeMeta(scope, householdID string) map[string]interface{} {
 	}
 	if householdID != "" {
 		meta["household_id"] = householdID
-		meta["scope_note"] = "scope=household matches the dashboard Household toggle: transactions/budgets/bills use sharing-preference gates; debt and savings use household_id-tagged rows (same as /auth/households/summary). scope=me is only yours."
+		meta["scope_note"] = "scope=household is your own data plus what your partner shares: their transactions (share_transactions), budgets and bills marked shared (share_budgets), debts (share_debts) and savings goals (share_savings). A partner who switched one of these off is left out, so totals can be lower than the dashboard Household view. scope=me is only yours."
 	} else {
 		meta["scope_note"] = "Solo user — personal scope only."
 	}
 	return meta
 }
 
-// debtSavingsArgs returns (userPlaceholder, hhPlaceholder, args) for debt/savings
-// queries so placeholders never skip $1. Household scope binds only householdID.
+// debtSavingsArgs returns (userPlaceholder, hhPlaceholder, args) for debt and
+// savings queries. Household scope binds the caller ($1) and the household
+// ($2); Me scope binds only the caller.
 func debtSavingsArgs(scope, userID, householdID string, hasHousehold bool) (userP, hhP string, args []interface{}) {
 	if hasHousehold && scope == ScopeHousehold {
-		return "$1", "$1", []interface{}{householdID}
+		return "$1", "$2", []interface{}{userID, householdID}
 	}
 	return "$1", "$2", []interface{}{userID}
 }

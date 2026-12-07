@@ -82,31 +82,12 @@ func SendAIMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Load conversation history (last 20 messages for context window)
-	historyRows, err := conn.Query(`
-		SELECT role, content FROM ai_messages
-		WHERE conversation_id = $1
-		ORDER BY created_at ASC
-		LIMIT 20
-	`, convoID)
+	// Load the newest messages, oldest first, so the one just saved is always sent.
+	messages, err := ai.LoadRecentMessages(conn.Raw(), convoID, ai.ChatHistoryLimit)
 	if err != nil {
 		log.Printf("SendAIMessage: history query error: %v", err)
 		http.Error(w, "Query error", http.StatusInternalServerError)
 		return
-	}
-	defer historyRows.Close()
-
-	var messages []models.ClaudeMessage
-	for historyRows.Next() {
-		var msg models.ClaudeMessage
-		if err := historyRows.Scan(&msg.Role, &msg.Content); err != nil {
-			continue
-		}
-		// Skip system messages — they go in the system prompt
-		if msg.Role == "system" {
-			continue
-		}
-		messages = append(messages, msg)
 	}
 
 	// Build dynamic context with live financial data (household-grounded).
