@@ -14,13 +14,13 @@ func toolDefsFinancialReads() []models.ClaudeToolDef {
 	return []models.ClaudeToolDef{
 		{
 			Name:        "get_financial_snapshot",
-			Description: "Get the couple's (or personal) financial snapshot: income, expenses, debt, savings, bank balances, and active budgets. Defaults to Household scope when the user is in a couple — same numbers as the dashboard Household toggle. Pass scope='me' for personal-only. When budgets and accounts are empty, the result includes a setup_priority flag — prioritize create_budget / link-bank CTAs before ambitious plans.",
+			Description: "Get the couple's (or personal) financial snapshot: income, expenses, debt, savings, bank balances, and active budgets. Defaults to Household scope when the user is in a couple: own data plus only what the partner shares (can be lower than the dashboard Household view). Pass scope='me' for personal-only. When budgets and accounts are empty, the result includes a setup_priority flag — prioritize create_budget / link-bank CTAs before ambitious plans.",
 			InputSchema: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
 					"scope": map[string]interface{}{
 						"type":        "string",
-						"description": "Me vs Household, matching the dashboard toggle. 'household' (default when in a couple) includes partner-shared data gated by sharing preferences. 'me' is only the current user's data.",
+						"description": "Me vs Household. 'household' (default when in a couple) is the user's own data plus only what the partner's sharing preferences allow. 'me' is only the current user's data.",
 						"enum":        []string{"me", "household"},
 					},
 				},
@@ -35,7 +35,7 @@ func toolDefsFinancialReads() []models.ClaudeToolDef {
 				"properties": map[string]interface{}{
 					"scope": map[string]interface{}{
 						"type":        "string",
-						"description": "Me vs Household, matching the dashboard toggle. 'household' (default when in a couple) includes partner-shared data gated by sharing preferences. 'me' is only the current user's data.",
+						"description": "Me vs Household. 'household' (default when in a couple) is the user's own data plus only what the partner's sharing preferences allow. 'me' is only the current user's data.",
 						"enum":        []string{"me", "household"},
 					},
 				},
@@ -50,7 +50,7 @@ func toolDefsFinancialReads() []models.ClaudeToolDef {
 				"properties": map[string]interface{}{
 					"scope": map[string]interface{}{
 						"type":        "string",
-						"description": "Me vs Household, matching the dashboard toggle. 'household' (default when in a couple) includes partner-shared data gated by sharing preferences. 'me' is only the current user's data.",
+						"description": "Me vs Household. 'household' (default when in a couple) is the user's own data plus only what the partner's sharing preferences allow. 'me' is only the current user's data.",
 						"enum":        []string{"me", "household"},
 					},
 				},
@@ -59,7 +59,7 @@ func toolDefsFinancialReads() []models.ClaudeToolDef {
 		},
 		{
 			Name:        "get_spending_by_category",
-			Description: "Get spending broken down by category. Defaults to Household scope so questions like 'what did we spend on dining?' include both partners' shared transactions (same sharing gate as the dashboard). Pass scope='me' for personal-only.",
+			Description: "Get spending broken down by category. Defaults to Household scope so questions like 'what did we spend on dining?' include the partner's transactions when they share them (share_transactions). Pass scope='me' for personal-only.",
 			InputSchema: map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
@@ -71,7 +71,7 @@ func toolDefsFinancialReads() []models.ClaudeToolDef {
 					},
 					"scope": map[string]interface{}{
 						"type":        "string",
-						"description": "Me vs Household, matching the dashboard toggle. 'household' (default when in a couple) includes partner-shared data gated by sharing preferences. 'me' is only the current user's data.",
+						"description": "Me vs Household. 'household' (default when in a couple) is the user's own data plus only what the partner's sharing preferences allow. 'me' is only the current user's data.",
 						"enum":        []string{"me", "household"},
 					},
 				},
@@ -86,7 +86,7 @@ func toolDefsFinancialReads() []models.ClaudeToolDef {
 				"properties": map[string]interface{}{
 					"scope": map[string]interface{}{
 						"type":        "string",
-						"description": "Me vs Household, matching the dashboard toggle. 'household' (default when in a couple) includes partner-shared data gated by sharing preferences. 'me' is only the current user's data.",
+						"description": "Me vs Household. 'household' (default when in a couple) is the user's own data plus only what the partner's sharing preferences allow. 'me' is only the current user's data.",
 						"enum":        []string{"me", "household"},
 					},
 				},
@@ -141,7 +141,7 @@ func toolDefsFinancialReads() []models.ClaudeToolDef {
 		},
 		{
 			Name:        "get_partner_status",
-			Description: "Get partner's pending reviews, shared goals status, and recent activity. Use when discussing couple goals or plan approvals.",
+			Description: "Get partner's pending reviews plus shared goals and shared debts (the partner's own only when they share savings / debts). Use when discussing couple goals or plan approvals.",
 			InputSchema: map[string]interface{}{
 				"type":       "object",
 				"properties": map[string]interface{}{},

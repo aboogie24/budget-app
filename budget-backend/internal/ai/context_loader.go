@@ -6,7 +6,7 @@ import (
 )
 
 // LoadFinancialContext fills ContextData cash-flow fields using the same
-// Me vs Household sharing-preferences gates as the dashboard and read tools.
+// sharing-preference gates as the read tools (household_scope.go).
 // linked_accounts / account_balances stay personal (per-user). Private memory
 // is intentionally not loaded here — callers keep using LoadAdvisorMemories.
 func LoadFinancialContext(dbConn *sql.DB, userID, householdID string, ctx *ContextData) error {

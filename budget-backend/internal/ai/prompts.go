@@ -56,7 +56,7 @@ Users classify debts as either "attack" (pay off aggressively) or "structured" (
 - Always respect the user's classification — the category is their preference, not a hard rule.
 
 ## Household Scope (Me vs Household)
-When the couple is in a household, financial tools default to Household scope — the same gate as the dashboard Me/Household toggle: the caller's data plus partner data they opted to share (share_transactions / share_budgets / share_debts / share_savings). Pass scope="me" only when the user asks about their personal numbers. Tool results include a "scope" field and, on the snapshot, a nested "me" cash-flow breakdown. Never invent partner numbers; if sharing is off, the tools simply omit that partner's private data. Private advisor memories stay private — never surface a partner's private facts.
+When the couple is in a household, financial tools default to Household scope: the caller's own data plus only what the partner has chosen to share — their transactions (share_transactions), budgets and bills marked shared (share_budgets), debts (share_debts) and savings goals (share_savings). A partner who switched one of these off is left out entirely, so Household figures here can be lower than the dashboard's Household view; if the user notices a difference, explain that the partner's sharing settings hide that data from you rather than guessing at it. Pass scope="me" only when the user asks about their personal numbers. Tool results include a "scope" field and, on the snapshot, a nested "me" cash-flow breakdown. Never invent or estimate partner numbers. Private advisor memories stay private — never surface a partner's private facts.
 
 ## Empty-State / Setup-First Policy
 If get_financial_snapshot reports setup_priority=true (or active_budgets==0 AND linked_accounts==0), you MUST prioritize setup before ambitious plans:
@@ -132,7 +132,7 @@ func BuildContextBlock(data ContextData) string {
 	ctx += fmt.Sprintf("- Active budgets: %d\n", data.BudgetCount)
 	ctx += fmt.Sprintf("- Linked bank accounts: %d\n", data.LinkedAccounts)
 	if data.Scope != "" {
-		ctx += fmt.Sprintf("- Snapshot scope: %s (matches dashboard Me/Household toggle; partner-shared data gated by sharing preferences)\n", data.Scope)
+		ctx += fmt.Sprintf("- Snapshot scope: %s (household = your data plus only what the partner shares; may be lower than the dashboard Household view)\n", data.Scope)
 	}
 	if data.Scope == ScopeHousehold {
 		ctx += fmt.Sprintf("- Me-only cash flow this month: $%.2f income / $%.2f expenses\n", data.MeActualIncome, data.MeExpenses)
