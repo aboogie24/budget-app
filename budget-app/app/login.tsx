@@ -1,6 +1,7 @@
 // app/login.tsx
 import { sessionToStore } from '@/utils/session';
 import React, { useState, useEffect } from 'react';
+import DismissKeyboard from '@/components/DismissKeyboard';
 import {
   View,
   Text,
@@ -9,8 +10,6 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  TouchableWithoutFeedback,
-  Keyboard,
   ScrollView,
   ActivityIndicator,
 } from 'react-native';
@@ -393,7 +392,7 @@ export default function LoginScreen() {
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <DismissKeyboard>
             <ScrollView
               contentContainerStyle={styles.scrollContent}
               keyboardShouldPersistTaps="handled"
@@ -548,7 +547,7 @@ export default function LoginScreen() {
                 </Text>
               </TouchableOpacity>
             </ScrollView>
-          </TouchableWithoutFeedback>
+          </DismissKeyboard>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </GradientBackground>

@@ -1,6 +1,7 @@
 // components/BudgetAppLogin.tsx
 import { sessionToStore } from '@/utils/session';
 import React, { useState, useEffect } from 'react';
+import DismissKeyboard from '@/components/DismissKeyboard';
 import {
   View,
   Text,
@@ -9,8 +10,6 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  TouchableWithoutFeedback,
-  Keyboard,
   ScrollView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -155,7 +154,7 @@ export default function BudgetAppLogin() {
   return (
     <LinearGradient colors={['#0f0a1e', '#1a1035', '#0f0a1e']} style={{ flex: 1 }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <DismissKeyboard>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
             {/* Logo Section */}
             <View style={styles.logoContainer}>
@@ -270,7 +269,7 @@ export default function BudgetAppLogin() {
               </Text>
             </TouchableOpacity>
           </ScrollView>
-        </TouchableWithoutFeedback>
+        </DismissKeyboard>
       </KeyboardAvoidingView>
     </LinearGradient>
   );
