@@ -75,6 +75,14 @@ jobs:
           if helm template budget-api budget-backend/chart --set web.enabled=true > /dev/null 2>&1; then
             echo "web.enabled without web.apiUrl should fail"; exit 1
           fi
+          # An address without http(s)://, or the web app's own address, must be refused too.
+          if helm template budget-api budget-backend/chart --set web.enabled=true --set web.apiUrl=api.example.com > /dev/null 2>&1; then
+            echo "web.apiUrl without a scheme should fail"; exit 1
+          fi
+          if helm template budget-api budget-backend/chart --set web.enabled=true \
+            --set web.apiUrl=https://app.example.com --set web.origin=https://app.example.com/ > /dev/null 2>&1; then
+            echo "web.apiUrl equal to web.origin should fail"; exit 1
+          fi
 
   version:
     name: Version

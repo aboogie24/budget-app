@@ -1,4 +1,11 @@
 {{- if .Values.web.enabled }}
+{{- $apiUrl := required "web.apiUrl is required when web.enabled=true: the address browsers use to reach the API, e.g. https://api.example.com" .Values.web.apiUrl | trimSuffix "/" }}
+{{- if not (regexMatch "^https?://.+" $apiUrl) }}
+{{- fail (printf "web.apiUrl must start with http:// or https:// (got %q). Without it the browser treats it as a path on the web app's own address." $apiUrl) }}
+{{- end }}
+{{- if and .Values.web.origin (eq $apiUrl (.Values.web.origin | trimSuffix "/")) }}
+{{- fail (printf "web.apiUrl and web.origin are both %q. web.apiUrl must be the API's address, not the web app's: the web app only serves pages." $apiUrl) }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -35,7 +42,7 @@ spec:
           # rolls the pods.
           env:
             - name: API_URL
-              value: {{ required "web.apiUrl is required when web.enabled=true: the address browsers use to reach the API, e.g. https://api.example.com" .Values.web.apiUrl | quote }}
+              value: {{ $apiUrl | quote }}
             - name: GOOGLE_WEB_CLIENT_ID
               value: {{ .Values.web.googleWebClientId | quote }}
             - name: APPLE_WEB_CLIENT_ID
