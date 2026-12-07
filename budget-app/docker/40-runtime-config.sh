@@ -24,6 +24,13 @@ check API_URL "$API_URL"
 check GOOGLE_WEB_CLIENT_ID "${GOOGLE_WEB_CLIENT_ID:-}"
 check APPLE_WEB_CLIENT_ID "${APPLE_WEB_CLIENT_ID:-}"
 
+# A full address is needed. Without http:// or https:// the browser reads it as
+# a path on the web app's own address, and every API call lands on this server.
+case "$API_URL" in
+  http://?*|https://?*) ;;
+  *) echo "coupleflow-web: API_URL must start with http:// or https:// (got \"$API_URL\"), e.g. https://api.example.com" >&2; exit 1 ;;
+esac
+
 # No trailing slash: the app appends paths such as /users/login.
 api_url="${API_URL%/}"
 

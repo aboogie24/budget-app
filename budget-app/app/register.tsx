@@ -249,7 +249,12 @@ export default function RegisterScreen() {
         body: JSON.stringify({ id, full_name: fullName, email, password }),
       });
 
-      const errorText = !response.ok ? await response.text() : null;
+      let errorText = !response.ok ? await response.text() : null;
+      // A web page as the answer means the request never reached the API (the app
+      // is pointed at the wrong address); show that instead of the page's source.
+      if (errorText && /^\s*<(!doctype|html)/i.test(errorText)) {
+        errorText = "Can't reach the CoupleFlow server. Please try again later.";
+      }
       if (!response.ok) {
         errorHaptic();
         setBanner({ title: 'Registration failed', message: errorText || 'Please try again.' });

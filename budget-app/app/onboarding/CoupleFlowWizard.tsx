@@ -573,15 +573,21 @@ export default function OnboardingWizard() {
             showBack={meta.showBack}
           />
         )}
-        {needsKeyboard && !booting && !noSession ? (
-          <KeyboardAvoidingView style={styles.flex1} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-            <DismissKeyboard>
-              {scrollBody}
-            </DismissKeyboard>
-          </KeyboardAvoidingView>
-        ) : (
-          scrollBody
-        )}
+        {/*
+          One tree for every step. The wrapper used to be added only on the steps with
+          text fields, which remounted the body on the way from step 1 to step 2. The
+          fade between steps was half way (invisible) at that moment and the remount
+          stopped it there, so in a browser the next step stayed blank.
+        */}
+        <KeyboardAvoidingView
+          style={styles.flex1}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          enabled={needsKeyboard && !booting && !noSession}
+        >
+          <DismissKeyboard>
+            {scrollBody}
+          </DismissKeyboard>
+        </KeyboardAvoidingView>
         <InviteEdgeSheet
           visible={edgeVisible}
           message={edgeMessage}
