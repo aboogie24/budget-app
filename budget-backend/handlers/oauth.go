@@ -341,7 +341,7 @@ type appleTokenClaims struct {
 
 // verifyAppleToken verifies an Apple identity JWT: RS256 signature against
 // Apple's published JWKS, issuer, expiry, and (if APPLE_BUNDLE_ID is set)
-// audience.
+// audience, which must be one of the comma-separated IDs listed there.
 func verifyAppleToken(tokenStr string) (*appleTokenClaims, error) {
 	token, err := jwt.Parse(tokenStr,
 		func(t *jwt.Token) (any, error) {
@@ -364,12 +364,14 @@ func verifyAppleToken(tokenStr string) (*appleTokenClaims, error) {
 		return nil, fmt.Errorf("unexpected claims type")
 	}
 
-	// Validate audience if configured
-	if expected := os.Getenv("APPLE_BUNDLE_ID"); expected != "" {
+	// Validate audience if configured. APPLE_BUNDLE_ID is comma-separated:
+	// the iOS app's token carries the bundle ID, the web app's token carries
+	// the Services ID.
+	if configured := os.Getenv("APPLE_BUNDLE_ID"); strings.TrimSpace(configured) != "" {
 		auds, _ := mc.GetAudience()
 		found := false
 		for _, aud := range auds {
-			if aud == expected {
+			if audAllowed(aud, configured) {
 				found = true
 				break
 			}

@@ -63,6 +63,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '',
     GOOGLE_ANDROID_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '',
     GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '',
+    // Apple Services ID for the web app; while empty the web Apple button stays hidden.
+    APPLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_APPLE_WEB_CLIENT_ID ?? '',
     router: {},
     eas: {
       projectId: '15c3004a-989d-45ed-ae17-903dae308ca9',
