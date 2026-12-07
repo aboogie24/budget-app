@@ -8,6 +8,14 @@ Secret "{{ .Release.Name }}-postgresql".
 Database: external at {{ .Values.externalDatabase.host }}:{{ .Values.externalDatabase.port }}
 (remember to provide PG_PASS via secretEnv/existingSecret).
 {{- end }}
+{{- if .Values.web.enabled }}
+
+Web app: {{ include "budget-api.web.fullname" . }}:{{ .Values.web.service.port }} ({{ .Values.web.service.type }}), calling the API at {{ .Values.web.apiUrl }}
+{{- if not (or .Values.web.origin (hasKey .Values.env "CORS_ALLOWED_ORIGINS")) }}
+WARNING: neither web.origin nor env.CORS_ALLOWED_ORIGINS is set, so the API
+will refuse signed-in requests from the web app's pages.
+{{- end }}
+{{- end }}
 
 Quick check:
   kubectl port-forward svc/{{ include "budget-api.fullname" . }} 8080:{{ .Values.service.port }}

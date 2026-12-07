@@ -1,8 +1,8 @@
 apiVersion: v2
 name: budget-api
-description: CoupleFlow budget API + PostgreSQL
+description: CoupleFlow budget API + PostgreSQL, with the optional web app
 type: application
-version: 0.2.0
+version: 0.3.0
 # Tracks the API release tag (see .github/workflows/build.yml);
 # image.tag defaults to this. Overwritten by the release workflow via
 # `helm package --app-version`.

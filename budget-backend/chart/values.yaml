@@ -53,6 +53,66 @@ env:
   # so no website can. The phone apps are not affected either way.
   # CORS_ALLOWED_ORIGINS: ""
 
+# ─── Web app ─────────────────────────────────────────────────
+# The browser version of CoupleFlow: static pages served by nginx. Off by
+# default; the API works without it (the phone apps talk to the API directly).
+web:
+  enabled: false
+  replicaCount: 1
+
+  image:
+    repository: ghcr.io/aboogie24/budget-app/web
+    # Defaults to the chart's appVersion: the web app is released together
+    # with the API, under the same version.
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  # REQUIRED when enabled: the address *browsers* use to reach the API
+  # (the API's ingress / route address, not the in-cluster Service name),
+  # e.g. "https://api.example.com".
+  apiUrl: ""
+
+  # The address people open the web app at, e.g. "https://app.example.com".
+  # When set, the API is told to accept signed-in requests from pages at this
+  # address (it becomes CORS_ALLOWED_ORIGINS, unless env.CORS_ALLOWED_ORIGINS
+  # is set above). Sign-in uses a cookie, so the web app and the API must be
+  # served over https under the same site (app.example.com + api.example.com).
+  origin: ""
+
+  # Optional sign-in buttons in the browser. Not secrets: they are sent to
+  # every visitor's browser.
+  googleWebClientId: ""  # Google OAuth web client ID
+  appleWebClientId: ""   # Apple Services ID
+
+  service:
+    type: ClusterIP
+    port: 80
+    nodePort: ""
+
+  ingress:
+    enabled: false
+    className: ""
+    annotations: {}
+    host: app.example.com
+    tls: []
+    #  - secretName: budget-web-tls
+    #    hosts: [app.example.com]
+
+  # Gateway API alternative to Ingress (see httpRoute above).
+  httpRoute:
+    enabled: false
+    annotations: {}
+    parentRefs:
+      - name: my-gateway
+        namespace: ""
+        sectionName: ""
+    hostnames:
+      - app.example.com
+
+  resources: {}
+  #  requests: { cpu: 20m, memory: 32Mi }
+  #  limits: { memory: 128Mi }
+
 # Secret environment, rendered into a Secret and injected via envFrom.
 # Set real values per-install (-f secrets.values.yaml or --set), or leave
 # empty and use existingSecret instead.
