@@ -1,0 +1,85 @@
+name: iOS build
+
+# Builds the iPhone app on Expo's build service (EAS) and, if asked, sends it to TestFlight.
+#
+# Started by hand only (Actions → iOS build → Run workflow): every run uses an EAS build, so it does
+# not run on each push. Pick the branch to build from in the "Run workflow" menu.
+#
+# Needs one repository secret, EXPO_TOKEN: an access token for the Expo account that owns the
+# project (expo.dev → Account settings → Access tokens). Signing certificates and the App Store
+# Connect key already live on EAS, so nothing from Apple is stored here.
+#
+# The API address the app talks to comes from the EAS environment of the chosen profile
+# (EXPO_PUBLIC_API_URL in "production"), not from this file.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Build profile from budget-app/eas.json
+        type: choice
+        options: [production, preview]
+        default: production
+      submit:
+        description: Send the finished build to TestFlight (production profile only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # One iPhone build per branch at a time; a second run waits instead of cutting the first off.
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build on EAS
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: budget-app
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      PROFILE: ${{ inputs.profile }}
+      SUBMIT: ${{ inputs.submit }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the Expo token is set
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Repository secret EXPO_TOKEN is not set. Create an access token at expo.dev and add it under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+
+      - name: Refuse a TestFlight upload from a non-production profile
+        if: ${{ inputs.submit && inputs.profile != 'production' }}
+        run: |
+          echo "::error::Only the production profile can be sent to TestFlight."
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: budget-app/package-lock.json
+
+      # EAS reads app.config.ts, which needs the project's packages.
+      - name: Install packages
+        run: npm ci
+
+      # A Podfile.lock written on someone's machine can pin older pods than package-lock.json
+      # installs, which fails the pod install on EAS. The build service writes a fresh one.
+      - name: Make sure no Podfile.lock is uploaded
+        run: rm -f ios/Podfile.lock
+
+      - name: Build
+        run: |
+          args=(--platform ios --profile "$PROFILE" --non-interactive --freeze-credentials --wait
+                --message "CI ${GITHUB_REF_NAME} ${GITHUB_SHA::7}")
+          if [ "$SUBMIT" = "true" ]; then
+            args+=(--auto-submit)
+          fi
+          npx --yes eas-cli@latest build "${args[@]}"
