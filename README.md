@@ -117,6 +117,7 @@ make test                              # backend test suite
 | Teller | `TELLER_APPLICATION_ID`, `TELLER_ENV` (sandbox/development/production), `TELLER_CERT_PATH`, `TELLER_KEY_PATH` |
 | Flinks | `FLINKS_INSTANCE_ID`, `FLINKS_AUTH_KEY`, `FLINKS_ENV` |
 | OAuth | `GOOGLE_CLIENT_ID`, `APPLE_BUNDLE_ID` |
+| Email | `SMTP_HOST`, `SMTP_PORT` (587 or 465), `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` — sends password reset codes; with no `SMTP_HOST` the reset screen says it isn't set up |
 
 SimpleFIN needs **no** configuration — users paste their own bridge setup token in the app.
 

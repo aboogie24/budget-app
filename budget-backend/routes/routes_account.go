@@ -6,9 +6,13 @@ import (
 	"github.com/gorilla/mux"
 )
 
-// MountAccount attaches the signed-in user's own account routes on /auth: profile, password
-// and deletion.
+// MountAccount attaches the signed-in user's own account routes on /auth (profile, password
+// and deletion) and the two public routes for a forgotten password.
 func MountAccount(r *mux.Router) {
+	// Forgotten password: for someone who is not signed in.
+	r.HandleFunc("/users/password/forgot", handlers.ForgotPassword).Methods("POST")
+	r.HandleFunc("/users/password/reset", handlers.ResetPassword).Methods("POST")
+
 	auth := r.PathPrefix("/auth").Subrouter()
 	auth.Use(middleware.RequireAuth)
 	auth.HandleFunc("/account", handlers.GetAccount).Methods("GET")

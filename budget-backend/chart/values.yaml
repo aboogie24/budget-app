@@ -125,6 +125,11 @@ secretEnv: {}
 #  TAVILY_API_KEY: ""
 #  GOOGLE_CLIENT_ID: ""
 #  APPLE_BUNDLE_ID: ""
+#  SMTP_HOST: ""        # email for password reset codes; off when empty
+#  SMTP_PORT: "587"
+#  SMTP_USER: ""
+#  SMTP_PASS: ""
+#  MAIL_FROM: ""
 
 # Name of a pre-created Secret with the variables above (used via envFrom
 # in addition to secretEnv; prefer this so secrets stay out of values files).
