@@ -85,9 +85,28 @@ func buildCategoryTree(flat []models.Category) []models.Category {
 	return result
 }
 
-const categoryCols = `c.id, c.name, c.user_id, c.type, c.color, c.household_id,
-	bc.budget_id, c.limit_amount, c.rollover_enabled,
-	c.parent_id, c.icon, COALESCE(c.sort_order, 0)`
+// categoryListSelect lists categories as one user sees them: $1 is the user, $2 their household
+// ("" when they have none). A built-in category (no owner) is one row shared by every household,
+// so its limit and rollover come from that household's own settings, and the budget shown is the
+// one of the caller's budgets it is linked to, never another household's.
+const categoryListSelect = `
+	SELECT c.id, c.name, c.user_id, c.type, c.color, c.household_id,
+		bc.budget_id,
+		CASE WHEN c.user_id IS NULL THEN COALESCE(hcs.limit_amount, 0) ELSE c.limit_amount END,
+		CASE WHEN c.user_id IS NULL THEN COALESCE(hcs.rollover_enabled, FALSE) ELSE c.rollover_enabled END,
+		c.parent_id, c.icon, COALESCE(c.sort_order, 0)
+	FROM categories c
+	LEFT JOIN LATERAL (
+		SELECT l.budget_id
+		FROM budget_categories l
+		JOIN budgets b ON b.id = l.budget_id
+		WHERE l.category_id = c.id
+		  AND (b.user_id = NULLIF($1, '')::uuid OR b.household_id = NULLIF($2, '')::uuid)
+		ORDER BY b.updated_at DESC NULLS LAST, b.id
+		LIMIT 1
+	) bc ON TRUE
+	LEFT JOIN household_category_settings hcs
+		ON hcs.category_id = c.id AND hcs.household_id = NULLIF($2, '')::uuid`
 
 func GetCategories(w http.ResponseWriter, r *http.Request) {
 	categoryType := r.URL.Query().Get("type")
@@ -108,13 +127,13 @@ func GetCategories(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Close()
 
-	rows, err := conn.Query(`
-		SELECT `+categoryCols+`
-		FROM categories c
-		LEFT JOIN budget_categories bc ON bc.category_id = c.id
-		WHERE c.type = $1 AND c.user_id IS NULL
+	actor := actorID(r)
+	hh := db.ResolveHouseholdID(conn.Conn, actor)
+
+	rows, err := conn.Query(categoryListSelect+`
+		WHERE c.type = $3 AND c.user_id IS NULL
 		ORDER BY c.parent_id NULLS FIRST, COALESCE(c.sort_order, 0), c.name ASC
-	`, categoryType)
+	`, actor, hh, categoryType)
 	if err != nil {
 		http.Error(w, "Failed to fetch categories", http.StatusInternalServerError)
 		log.Printf("Query error: %v", err)
@@ -227,11 +246,11 @@ func CreateCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if category.BudgetID != nil {
-		_, _ = conn.Exec(`
-			INSERT INTO budget_categories (budget_id, category_id)
-			VALUES ($1, $2)
-			ON CONFLICT (category_id) DO UPDATE SET budget_id = EXCLUDED.budget_id
-		`, category.BudgetID, category.ID)
+		if budgetBelongsToCaller(conn.Conn, category.BudgetID, actor) {
+			linkCategoryToBudget(conn.Conn, category.ID, category.BudgetID, actor)
+		} else {
+			category.BudgetID = nil
+		}
 	}
 
 	log.Printf("Category created: %s", category.Name)
@@ -249,27 +268,13 @@ func GetCategoriesForUser(userID string) ([]models.Category, error) {
 
 	hh := db.ResolveHouseholdID(conn.Conn, userID)
 
-	var rows *sql.Rows
-	if hh == "" {
-		rows, err = conn.Query(`
-			SELECT `+categoryCols+`
-			FROM categories c
-			LEFT JOIN budget_categories bc ON bc.category_id = c.id
-			WHERE (c.household_id IS NULL AND (c.user_id = $1 OR c.user_id IS NULL))
-			   OR c.user_id IS NULL
-			ORDER BY c.parent_id NULLS FIRST, COALESCE(c.sort_order, 0), c.name ASC
-		`, userID)
-	} else {
-		rows, err = conn.Query(`
-			SELECT `+categoryCols+`
-			FROM categories c
-			LEFT JOIN budget_categories bc ON bc.category_id = c.id
-			WHERE c.household_id = $1
-			   OR c.user_id IN (SELECT user_id FROM household_members WHERE household_id = $1)
-			   OR c.user_id IS NULL
-			ORDER BY c.parent_id NULLS FIRST, COALESCE(c.sort_order, 0), c.name ASC
-		`, hh)
-	}
+	rows, err := conn.Query(categoryListSelect+`
+		WHERE c.user_id IS NULL
+		   OR c.user_id = NULLIF($1, '')::uuid
+		   OR c.household_id = NULLIF($2, '')::uuid
+		   OR c.user_id IN (SELECT user_id FROM household_members WHERE household_id = NULLIF($2, '')::uuid)
+		ORDER BY c.parent_id NULLS FIRST, COALESCE(c.sort_order, 0), c.name ASC
+	`, userID, hh)
 	if err != nil {
 		log.Printf("Query error: %v", err)
 		return nil, err
@@ -344,38 +349,69 @@ func UpdateCategory(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Close()
 
-	// System categories stay editable here (the budget settings screen stores limits on them);
-	// a category someone owns can only be changed by that person or their household.
+	// A category someone owns can only be changed by that person or their household. A system
+	// category is one row shared by every household, so nothing is written to it: its limit and
+	// rollover are stored per household, and its name, colour, icon and order stay as they are.
 	actor, ok := actingUser(w, r)
 	if !ok {
 		return
 	}
-	if !categoryAccessCheck(w, conn.Conn, uid, actor, true) {
+	system, ok := categoryAccess(w, conn.Conn, uid, actor)
+	if !ok {
+		return
+	}
+	if sent["budget_id"] && category.BudgetID != nil && !budgetBelongsToCaller(conn.Conn, category.BudgetID, actor) {
+		http.Error(w, "Budget not found", http.StatusForbidden)
 		return
 	}
 
-	_, err = conn.Exec(`
-		UPDATE categories
-		SET name = $1, color = $2, limit_amount = COALESCE($3, limit_amount),
-		    rollover_enabled = COALESCE($4, rollover_enabled),
-		    icon = COALESCE($5, icon), sort_order = COALESCE($6, sort_order)
-		WHERE id = $7
-	`, category.Name, category.Color, category.LimitAmount, category.RolloverEnabled,
-		category.Icon, sortOrder, uid)
-	if err != nil {
-		http.Error(w, "Failed to update category", http.StatusInternalServerError)
-		log.Printf("Update error: %v", err)
-		return
+	if system {
+		if category.LimitAmount != nil || category.RolloverEnabled != nil {
+			hh, err := db.EnsureHouseholdForUser(conn.Conn, actor)
+			if err != nil {
+				http.Error(w, "Failed to update category", http.StatusInternalServerError)
+				log.Printf("Household lookup error: %v", err)
+				return
+			}
+			_, err = conn.Exec(`
+				INSERT INTO household_category_settings AS hcs (household_id, category_id, limit_amount, rollover_enabled)
+				VALUES ($1, $2, COALESCE($3::numeric, 0), COALESCE($4::boolean, FALSE))
+				ON CONFLICT (household_id, category_id) DO UPDATE
+				SET limit_amount = COALESCE($3::numeric, hcs.limit_amount),
+				    rollover_enabled = COALESCE($4::boolean, hcs.rollover_enabled),
+				    updated_at = NOW()
+			`, hh, uid, category.LimitAmount, category.RolloverEnabled)
+			if err != nil {
+				http.Error(w, "Failed to update category", http.StatusInternalServerError)
+				log.Printf("Household category settings error: %v", err)
+				return
+			}
+		}
+		// Reply with the name and colour the shared row really has, not the ones asked for.
+		_ = conn.QueryRow(`SELECT name, color, type FROM categories WHERE id = $1`, uid).
+			Scan(&category.Name, &category.Color, &category.Type)
+	} else {
+		_, err = conn.Exec(`
+			UPDATE categories
+			SET name = $1, color = $2, limit_amount = COALESCE($3, limit_amount),
+			    rollover_enabled = COALESCE($4, rollover_enabled),
+			    icon = COALESCE($5, icon), sort_order = COALESCE($6, sort_order)
+			WHERE id = $7
+		`, category.Name, category.Color, category.LimitAmount, category.RolloverEnabled,
+			category.Icon, sortOrder, uid)
+		if err != nil {
+			http.Error(w, "Failed to update category", http.StatusInternalServerError)
+			log.Printf("Update error: %v", err)
+			return
+		}
 	}
-	// "budget_id": null unlinks; a value links; leaving the field out changes nothing.
+	// "budget_id": null unlinks; a value links; leaving the field out changes nothing. Only the
+	// caller's own budgets are touched, so another household's link to a system category stays.
 	if sent["budget_id"] {
-		_, _ = conn.Exec(`DELETE FROM budget_categories WHERE category_id = $1`, uid)
 		if category.BudgetID != nil {
-			_, _ = conn.Exec(`
-				INSERT INTO budget_categories (budget_id, category_id)
-				VALUES ($1, $2)
-				ON CONFLICT (category_id) DO UPDATE SET budget_id = EXCLUDED.budget_id
-			`, category.BudgetID, uid)
+			linkCategoryToBudget(conn.Conn, uid, category.BudgetID, actor)
+		} else {
+			unlinkCategoryFromCallerBudgets(conn.Conn, uid, actor)
 		}
 	}
 

@@ -328,9 +328,13 @@ func RunBudgetAlerts() {
 		FROM budgets b
 		LEFT JOIN spending_alerts sa ON sa.budget_id = b.id AND sa.is_enabled = true
 		LEFT JOIN budget_categories bc ON bc.budget_id = b.id
+		-- A built-in category is shared by every household, so only count spending by the
+		-- budget's owner or their household, never another household's.
 		LEFT JOIN transactions t ON t.category_id = bc.category_id
 			AND t.type = 'expense'
 			AND t.date >= $1 AND t.date < $2
+			AND (t.user_id = b.user_id
+			     OR (b.household_id IS NOT NULL AND t.household_id = b.household_id))
 		WHERE b.type = 'expense' AND b.amount > 0 AND b.household_id IS NOT NULL
 		GROUP BY b.id, b.household_id, b.name, b.amount, sa.threshold_percent
 	`, monthStart.Format("2006-01-02"), monthEnd.Format("2006-01-02"))
