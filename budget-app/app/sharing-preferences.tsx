@@ -28,6 +28,7 @@ import {
   glassEffects,
   gradients,
   onPrimary,
+  switchColors,
 } from '@/utils/design-system';
 
 type SharingPrefs = {
@@ -163,8 +164,7 @@ function SharingToggleRow({
         <Switch
           value={value}
           onValueChange={onChange}
-          thumbColor={colors.text}
-          trackColor={{ true: colors.primary2, false: colors.glassMedium }}
+          {...switchColors}
         />
       </View>
     </TouchableOpacity>
@@ -880,7 +880,7 @@ const styles = StyleSheet.create({
   },
   saveText: {
     ...typography.button,
-    color: colors.text,
+    color: onPrimary,
   },
   toast: {
     flexDirection: 'row',

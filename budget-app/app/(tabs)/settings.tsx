@@ -342,7 +342,8 @@ export default function SettingsScreen() {
             error={!showSkeleton && householdError}
             errorMessage="Couldn't load your household"
             onRetry={loadHousehold}
-            empty={!showSkeleton && !householdError && !hasHousehold}
+            // Someone invited to a household has none yet: keep the rows, so the invitation shows.
+            empty={!showSkeleton && !householdError && !hasHousehold && pendingInviteCount === 0}
             emptyContent={householdEmpty}
           >
             <SettingsRow

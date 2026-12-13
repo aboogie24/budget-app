@@ -53,7 +53,9 @@ type RuleGroup = {
 
 // ── Provenance predicate — drives system-rule styling everywhere ──
 const isSystemRule = (rule: CategoryRule) =>
-  rule.rule_type === 'system' || rule.rule_type === 'default' || rule.user_id === null;
+  // A built-in rule has no owner. The API leaves the field out for those, so test for both
+  // null and undefined: with === null every built-in rule passed as the user's own.
+  rule.rule_type === 'system' || rule.rule_type === 'default' || rule.user_id == null;
 
 // ── Semantic tint composites (documented 8% / 12% recipes) ──
 const WARNING_TINT = 'rgba(234,179,8,0.12)'; // colors.warning @ 12%

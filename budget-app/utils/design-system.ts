@@ -83,6 +83,17 @@ export const colors = isPaper ? paperColors : darkColors;
 /** Text and icons on a filled plum button or a coloured banner, in either palette. */
 export const onPrimary = isPaper ? '#FFFFFF' : darkColors.text;
 
+/**
+ * Colours for a plain on/off Switch, in either palette: spread into the component.
+ * On paper the dark-theme values gave a dark thumb on a white track, a lone black dot, and
+ * react-native-web's default "on" thumb is teal, so both thumbs are set to white there.
+ */
+export const switchColors = {
+  thumbColor: isPaper ? '#FFFFFF' : darkColors.text,
+  trackColor: { true: colors.primary2, false: isPaper ? '#CFC8BC' : darkColors.glassMedium },
+  ...(isPaper ? ({ activeThumbColor: '#FFFFFF' } as object) : {}),
+};
+
 /** Serif for page titles and large figures on the web; the system font everywhere else. */
 export const displayFont = isPaper ? 'Newsreader, "Iowan Old Style", Georgia, serif' : undefined;
 
