@@ -19,6 +19,11 @@ import (
 	"github.com/lib/pq"
 )
 
+// summaryCountScope keeps the budget summary's per-category transaction counts to the caller ($4)
+// and their household ($5, "" when none). Built-in categories are shared by every household, so
+// counting by category alone would include other households' transactions.
+const summaryCountScope = `(user_id::text = $4 OR ($5 <> '' AND household_id::text = $5))`
+
 func CreateBudget(w http.ResponseWriter, r *http.Request) {
 	var budget models.Budget
 	if err := json.NewDecoder(r.Body).Decode(&budget); err != nil {
@@ -90,12 +95,7 @@ func CreateBudget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if budget.CategoryID != nil && *budget.CategoryID != "" {
-		_, _ = dbClient.Exec(`DELETE FROM budget_categories WHERE category_id = $1`, *budget.CategoryID)
-		_, _ = dbClient.Exec(`
-			INSERT INTO budget_categories (budget_id, category_id)
-			VALUES ($1, $2)
-			ON CONFLICT (category_id) DO UPDATE SET budget_id = EXCLUDED.budget_id
-		`, budget.ID, *budget.CategoryID)
+		linkCategoryToBudget(dbClient.Conn, *budget.CategoryID, budget.ID, budget.UserID)
 	}
 	json.NewEncoder(w).Encode(budget)
 }
@@ -255,12 +255,7 @@ func UpdateBudget(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if budget.CategoryID != nil && *budget.CategoryID != "" {
-		_, _ = dbClient.Exec(`DELETE FROM budget_categories WHERE category_id = $1`, *budget.CategoryID)
-		_, _ = dbClient.Exec(`
-			INSERT INTO budget_categories (budget_id, category_id)
-			VALUES ($1, $2)
-			ON CONFLICT (category_id) DO UPDATE SET budget_id = EXCLUDED.budget_id
-		`, id, *budget.CategoryID)
+		linkCategoryToBudget(dbClient.Conn, *budget.CategoryID, id, budget.UserID)
 	}
 
 	// Record activity event for shared budgets
@@ -786,8 +781,9 @@ func GetBudgetSummary(w http.ResponseWriter, r *http.Request) {
 			SELECT COALESCE(category_id::text, ''), COUNT(*)
 			FROM transactions
 			WHERE category_id = ANY($1) AND date >= $2 AND date < $3
+			  AND `+summaryCountScope+`
 			GROUP BY category_id
-		`, pq.Array(catIDSlice), monthStart, monthEnd)
+		`, pq.Array(catIDSlice), monthStart, monthEnd, userID, hhID)
 		if countErr != nil {
 			log.Printf("budget summary: fetch tx counts: %v", countErr)
 		} else {
@@ -814,8 +810,9 @@ func GetBudgetSummary(w http.ResponseWriter, r *http.Request) {
 			SELECT category_id::text, COUNT(*)
 			FROM transactions
 			WHERE user_verified = false AND category_id = ANY($1) AND date >= $2 AND date < $3
+			  AND `+summaryCountScope+`
 			GROUP BY category_id
-		`, pq.Array(catIDSlice), monthStart, monthEnd)
+		`, pq.Array(catIDSlice), monthStart, monthEnd, userID, hhID)
 		if uvErr != nil {
 			log.Printf("budget summary: fetch unverified counts: %v", uvErr)
 		} else {

@@ -406,3 +406,32 @@ func createTestNudges(userID string, actionType, actionData *string) []models.AI
 		Priority:   3,
 	}}
 }
+
+// ─── checkBudgetOverspend Tests ──────────────────────────────
+
+// A built-in category is shared by every household, so the budget's spending must only count
+// transactions by the budget's owner or their household.
+func TestCheckBudgetOverspend_CountsOnlyTheOwnersHouseholdSpending(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("failed to create sqlmock: %v", err)
+	}
+	defer db.Close()
+
+	userID := "user-1"
+	now := time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC)
+
+	mock.ExpectQuery(`LEFT JOIN transactions t ON t.category_id = bc.category_id(?s).*`+
+		`AND \(t.user_id = b.user_id\s+OR \(b.household_id IS NOT NULL AND t.household_id = b.household_id\)\)`).
+		WithArgs(userID, "2026-03-01", "2026-04-01").
+		WillReturnRows(sqlmock.NewRows([]string{"name", "amount", "spent"}).AddRow("Food", 400.0, 380.0))
+
+	nudges := checkBudgetOverspend(db, userID, nil, now)
+
+	if len(nudges) != 1 || nudges[0].NudgeType != "spending_alert" {
+		t.Fatalf("expected one spending alert at 95%%, got %+v", nudges)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unmet expectations: %v", err)
+	}
+}

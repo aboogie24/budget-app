@@ -111,6 +111,20 @@ func householdAccessCheck(w http.ResponseWriter, conn *sql.DB, table, resourceID
 // owner) is shared by every user: allowSystem says whether this change is permitted on one.
 // Returns true if authorized, false otherwise (and writes an HTTP error).
 func categoryAccessCheck(w http.ResponseWriter, conn *sql.DB, categoryID any, userID string, allowSystem bool) bool {
+	system, ok := categoryAccess(w, conn, categoryID, userID)
+	if !ok {
+		return false
+	}
+	if system && !allowSystem {
+		http.Error(w, "System categories cannot be changed", http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
+// categoryAccess is categoryAccessCheck that also says whether the category is a system one, so
+// the caller can treat the shared row differently from one the user's household owns.
+func categoryAccess(w http.ResponseWriter, conn *sql.DB, categoryID any, userID string) (system bool, ok bool) {
 	var ownerID sql.NullString
 	err := conn.QueryRow(`SELECT user_id::text FROM categories WHERE id = $1`, categoryID).Scan(&ownerID)
 	if err != nil {
@@ -119,17 +133,13 @@ func categoryAccessCheck(w http.ResponseWriter, conn *sql.DB, categoryID any, us
 		} else {
 			http.Error(w, "DB error", http.StatusInternalServerError)
 		}
-		return false
+		return false, false
 	}
 	if !ownerID.Valid || ownerID.String == "" {
-		if allowSystem {
-			return true
-		}
-		http.Error(w, "System categories cannot be changed", http.StatusForbidden)
-		return false
+		return true, true
 	}
 	if ownerID.String == userID {
-		return true
+		return false, true
 	}
 	var sameHousehold bool
 	_ = conn.QueryRow(`
@@ -139,8 +149,8 @@ func categoryAccessCheck(w http.ResponseWriter, conn *sql.DB, categoryID any, us
 			WHERE mine.user_id = $1 AND theirs.user_id = $2)
 	`, userID, ownerID.String).Scan(&sameHousehold)
 	if sameHousehold {
-		return true
+		return false, true
 	}
 	http.Error(w, "Forbidden", http.StatusForbidden)
-	return false
+	return false, false
 }

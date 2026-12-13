@@ -375,9 +375,13 @@ func checkBudgetOverspend(conn *sql.DB, userID string, hhPtr *string, now time.T
 		       COALESCE(SUM(t.amount), 0) AS spent
 		FROM budgets b
 		LEFT JOIN budget_categories bc ON bc.budget_id = b.id
+		-- A built-in category is shared by every household, so only count spending by the
+		-- budget's owner or their household, never another household's.
 		LEFT JOIN transactions t ON t.category_id = bc.category_id
 			AND t.type = 'expense'
 			AND t.date >= $2 AND t.date < $3
+			AND (t.user_id = b.user_id
+			     OR (b.household_id IS NOT NULL AND t.household_id = b.household_id))
 		WHERE b.user_id = $1 AND b.type = 'expense' AND b.amount > 0
 		GROUP BY b.id, b.name, b.amount
 	`, userID, monthStart.Format("2006-01-02"), monthEnd.Format("2006-01-02"))

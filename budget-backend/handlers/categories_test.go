@@ -126,7 +126,7 @@ func TestGetCategoriesForUser_ReturnsCategoriesForUser(t *testing.T) {
 			nil, nil, 0,
 		)
 		mock.ExpectQuery(`FROM categories c`).
-			WithArgs(userID).
+			WithArgs(userID, "").
 			WillReturnRows(rows)
 	})
 
@@ -166,7 +166,7 @@ func TestGetCategoriesForUser_WithHousehold(t *testing.T) {
 			nil, nil, 0,
 		)
 		mock.ExpectQuery(`FROM categories c`).
-			WithArgs(householdID).
+			WithArgs(userID, householdID).
 			WillReturnRows(rows)
 	})
 
@@ -200,7 +200,7 @@ func TestGetCategoriesByUserID_Handler(t *testing.T) {
 			nil, nil, 0,
 		)
 		mock.ExpectQuery(`FROM categories c`).
-			WithArgs(userID).
+			WithArgs(userID, "").
 			WillReturnRows(rows)
 	})
 
@@ -325,21 +325,28 @@ func TestGetCategories_ValidType(t *testing.T) {
 	catID := uuid.Must(uuid.NewV4())
 
 	withCategoriesMockDB(t, func(mock sqlmock.Sqlmock) {
+		// The caller has no household
+		mock.ExpectQuery(`SELECT household_id FROM household_members`).
+			WithArgs(testCategoryOwner).
+			WillReturnError(sql.ErrNoRows)
+
 		// GetCategories query
 		rows := sqlmock.NewRows([]string{
-			"id", "name", "budget_id", "limit_amount", "rollover_enabled",
+			"id", "name", "user_id", "type", "color", "household_id", "budget_id", "limit_amount", "rollover_enabled",
+			"parent_id", "icon", "sort_order",
 		}).AddRow(
-			catID.String(), "Groceries", nil, 500.0, false,
+			catID.String(), "Groceries", nil, "expense", "#FF5733", nil, nil, 0.0, false,
+			nil, nil, 0,
 		)
 		mock.ExpectQuery(`FROM categories c`).
-			WithArgs("expense").
+			WithArgs(testCategoryOwner, "", "expense").
 			WillReturnRows(rows)
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/categories?type=expense", nil)
 	rr := httptest.NewRecorder()
 
-	GetCategories(rr, asCaller(req))
+	GetCategories(rr, signedInAs(req, testCategoryOwner))
 
 	if rr.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
