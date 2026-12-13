@@ -14,6 +14,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     bundleIdentifier: 'com.github.aboogie.budgetapp',
     usesAppleSignIn: true,
+    // The app only uses the encryption built into iOS (HTTPS, system crypto), so Apple's export
+    // question does not apply. Mirrors ITSAppUsesNonExemptEncryption in ios/budgetapp/Info.plist.
+    config: { usesNonExemptEncryption: false },
   },
   android: {
     adaptiveIcon: {
