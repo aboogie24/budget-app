@@ -373,3 +373,16 @@ func withCategoriesMockDB(t *testing.T, setup func(sqlmock.Sqlmock)) {
 
 	setup(mock)
 }
+
+func TestSentJSONFields(t *testing.T) {
+	sent := sentJSONFields([]byte(`{"name":"Food","budget_id":null,"color":"#fff"}`))
+	if !sent["budget_id"] {
+		t.Error("an explicit null budget_id counts as sent: it means unlink")
+	}
+	if sent["sort_order"] {
+		t.Error("sort_order was not in the body")
+	}
+	if got := sentJSONFields([]byte(`not json`)); len(got) != 0 {
+		t.Errorf("a body that is not an object names no fields, got %v", got)
+	}
+}

@@ -190,10 +190,14 @@ export default function HouseholdManagement() {
 
         // Sent (outbound) invites for this household.
         try {
-          const invData = await api.get<Invite[]>(`/auth/households/invites/sent`, {
-            user_id: user.id,
-            household_id: data.household_id || data.id,
-          });
+          const hid = data.household_id || data.id;
+          // Someone with no household yet has no sent invites; asking without an id is a 400.
+          const invData = hid
+            ? await api.get<Invite[]>(`/auth/households/invites/sent`, {
+                user_id: user.id,
+                household_id: hid,
+              })
+            : [];
           setSentInvites(Array.isArray(invData) ? invData : []);
         } catch (e) {
           console.error('Failed to load sent invites:', e);
