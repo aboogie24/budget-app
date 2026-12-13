@@ -27,10 +27,10 @@ const NAV: NavItem[] = [
 ];
 
 /** Pages shown without the sidebar: signed-out pages and first-run setup. */
-const BARE_PREFIXES = ['/intro', '/login', '/register', '/onboarding', '/welcome'];
+const BARE_PREFIXES = ['/intro', '/login', '/register', '/forgot-password', '/onboarding', '/welcome'];
 
 /** Pages laid out as a single phone-width column. */
-const NARROW_PREFIXES = ['/login', '/register', '/onboarding'];
+const NARROW_PREFIXES = ['/login', '/register', '/forgot-password', '/onboarding'];
 
 /** Phone-width forms opened from inside the app: they keep the sidebar and sit in a centred column. */
 const CENTRED_PREFIXES = ['/household-setup'];
