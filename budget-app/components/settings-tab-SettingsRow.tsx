@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius, typography, isPaper } from '@/utils/design-system';
+import { colors, spacing, radius, typography, switchColors } from '@/utils/design-system';
 
 export type SettingsRowStatus = 'default' | 'info' | 'warning' | 'error';
 type Accessory = 'chevron' | 'switch' | 'none';
@@ -113,10 +113,7 @@ export function SettingsRow({
           <Switch
             value={!!switchValue}
             onValueChange={onSwitchChange}
-            // On paper the dark-theme values gave a dark thumb on a white track: a lone black dot.
-            thumbColor={isPaper ? '#FFFFFF' : colors.text}
-            trackColor={{ true: colors.primary2, false: isPaper ? '#CFC8BC' : colors.glassMedium }}
-            {...(isPaper ? ({ activeThumbColor: '#FFFFFF' } as object) : {})}
+            {...switchColors}
           />
         ) : null}
 

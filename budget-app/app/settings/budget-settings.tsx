@@ -32,6 +32,7 @@ import {
   glassEffects,
   gradients,
   onPrimary,
+  switchColors,
 } from '@/utils/design-system';
 
 // ── Types ──
@@ -161,6 +162,14 @@ function CategoryRow({
   onDelete: () => void;
 }) {
   const committed = (cat.limit_amount || 0) > 0;
+  const limitText = useRef<string | null>(null);
+  const commitLimit = () => {
+    if (limitText.current === null) return; // not edited
+    const parsed = parseFloat(limitText.current.replace(/[^0-9.]/g, ''));
+    const next = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    limitText.current = null;
+    if (next !== (cat.limit_amount || 0)) onUpdate({ limit_amount: next });
+  };
   const accent = cat.color || colors.primary2;
   const groupName = budgetOptions.find((b) => b.id === cat.budget_id)?.name;
   const subtitle = committed
@@ -234,9 +243,13 @@ function CategoryRow({
               keyboardType="numeric"
               placeholderTextColor={colors.textDark}
               defaultValue={cat.limit_amount ? String(cat.limit_amount) : ''}
-              onEndEditing={(e) =>
-                onUpdate({ limit_amount: e.nativeEvent.text ? parseFloat(e.nativeEvent.text) : 0 })
-              }
+              onChangeText={(t) => {
+                limitText.current = t;
+              }}
+              // Saved when the field is left or Enter is pressed. onEndEditing, used before,
+              // never fires in a browser, so a typed limit was silently dropped there.
+              onBlur={commitLimit}
+              onSubmitEditing={commitLimit}
               placeholder="$0"
             />
           </View>
@@ -271,8 +284,7 @@ function CategoryRow({
             <Switch
               value={!!cat.rollover_enabled}
               onValueChange={(v) => onUpdate({ rollover_enabled: v })}
-              thumbColor={colors.text}
-              trackColor={{ true: colors.primary2, false: colors.glassMedium }}
+              {...switchColors}
               accessibilityRole="switch"
               accessibilityState={{ checked: !!cat.rollover_enabled }}
             />
@@ -648,8 +660,7 @@ export default function BudgetSettingsScreen() {
                     <Switch
                       value={newRollover}
                       onValueChange={setNewRollover}
-                      thumbColor={colors.text}
-                      trackColor={{ true: colors.primary2, false: colors.glassMedium }}
+                      {...switchColors}
                       accessibilityRole="switch"
                       accessibilityState={{ checked: newRollover }}
                     />
@@ -664,8 +675,7 @@ export default function BudgetSettingsScreen() {
                     <Switch
                       value={sharePartner}
                       onValueChange={setSharePartner}
-                      thumbColor={colors.text}
-                      trackColor={{ true: colors.primary2, false: colors.glassMedium }}
+                      {...switchColors}
                       accessibilityRole="switch"
                       accessibilityState={{ checked: sharePartner }}
                     />

@@ -20,7 +20,7 @@ export default function AccountScreen() {
     <GradientBackground>
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.header}>
-          <BackButton />
+          <BackButton fallback="/(tabs)/settings" />
           <Text style={styles.headerTitle}>Account</Text>
           <View style={styles.headerSpacer} />
         </View>

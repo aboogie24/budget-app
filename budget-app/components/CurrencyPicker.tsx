@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { themed } from '@/utils/design-system';
+import { colors, isPaper, themed } from '@/utils/design-system';
 import {
   View,
   Text,
@@ -157,9 +157,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginVertical: 12,
     borderRadius: 12,
-    backgroundColor: 'rgba(51, 65, 85, 0.4)',
+    backgroundColor: isPaper ? colors.surface : 'rgba(51, 65, 85, 0.4)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.2)',
+    borderColor: isPaper ? colors.border : 'rgba(148, 163, 184, 0.2)',
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -185,9 +185,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginVertical: 6,
     borderRadius: 12,
-    backgroundColor: 'rgba(51, 65, 85, 0.3)',
+    backgroundColor: isPaper ? colors.surface : 'rgba(51, 65, 85, 0.3)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.15)',
+    borderColor: isPaper ? colors.border : 'rgba(148, 163, 184, 0.15)',
   },
   currencyItemSelected: {
     backgroundColor: 'rgba(192, 132, 252, 0.15)',
