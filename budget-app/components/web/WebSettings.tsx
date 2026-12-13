@@ -9,6 +9,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
+import AccountForms from '@/components/AccountForms';
 import { CURRENCIES } from '@/utils/currency';
 import { DISPLAY_FONT, web } from '@/utils/webLayout';
 
@@ -32,6 +33,8 @@ export type WebSettingsProps = {
   currencyCode: string;
   onCurrencyChange: (code: string) => void;
   onLogout: () => void;
+  onProfileSaved: (profile: { full_name: string; email: string }) => void;
+  onAccountDeleted: () => void | Promise<void>;
 };
 
 const SECTIONS = [
@@ -121,6 +124,7 @@ export default function WebSettings(props: WebSettingsProps) {
           <Text style={styles.planPillText}>{props.planLabel}</Text>
         </View>
       </View>
+      <AccountForms onProfileSaved={props.onProfileSaved} onDeleted={props.onAccountDeleted} />
       <View style={styles.card}>
         <View style={styles.actionRow}>
           <View style={styles.rowText}>
