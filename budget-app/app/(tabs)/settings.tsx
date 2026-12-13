@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, type Href } from 'expo-router';
 import { getCurrentUser } from '@/utils/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/utils/apiClient';
@@ -257,6 +257,14 @@ export default function SettingsScreen() {
         loading={showSkeleton}
         userName={userName}
         userEmail={userEmail}
+        onProfileSaved={(p) => {
+          setUserName(p.full_name || 'You');
+          setUserEmail(p.email);
+        }}
+        onAccountDeleted={async () => {
+          await signOut(api.getBaseUrl());
+          router.replace('/login');
+        }}
         planLabel={planLabel}
         plus={isPlus(plan)}
         householdName={household?.name}
@@ -296,6 +304,7 @@ export default function SettingsScreen() {
               email={userEmail}
               avatarLabel={userName?.charAt(0)?.toUpperCase() || 'A'}
               plan={planLabel}
+              onEditPress={() => router.push('/settings/account' as Href)}
               onPlanPress={() => router.push('/paywall')}
             />
           </View>

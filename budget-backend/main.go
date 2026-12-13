@@ -20,6 +20,7 @@ func main() {
 	r := mux.NewRouter()
 	routes.SetupRoutes(r)
 	routes.MountC026(r)
+	routes.MountAccount(r)
 	routes.MountC031(r)
 	routes.MountMCP(r)
 
