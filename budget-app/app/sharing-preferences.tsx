@@ -255,7 +255,8 @@ export default function SharingPreferencesScreen() {
           hhId = String(hh.household_id);
           setHouseholdId(hhId);
         }
-        if (hh?.household_name) setHouseholdName(String(hh.household_name));
+        const hhName = hh?.name ?? hh?.household_name;
+        if (hhName) setHouseholdName(String(hhName));
         let mem = hh?.members;
         if (typeof mem === 'string') {
           try {

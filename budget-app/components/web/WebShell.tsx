@@ -23,14 +23,17 @@ const NAV: NavItem[] = [
   { label: 'Goals', icon: 'flag-outline', href: '/(tabs)/goals', match: ['/goals', '/savings', '/debts', '/plans'] },
   { label: 'Calendar', icon: 'calendar-outline', href: '/(tabs)/calendar', match: ['/calendar'] },
   { label: 'Advisor', icon: 'sparkles-outline', href: '/(tabs)/ai-chat', match: ['/ai-chat'] },
-  { label: 'Settings', icon: 'settings-outline', href: '/(tabs)/settings', match: ['/settings', '/sharing-preferences'] },
+  { label: 'Settings', icon: 'settings-outline', href: '/(tabs)/settings', match: ['/settings', '/sharing-preferences', '/household-setup', '/pending-invites', '/paywall', '/properties'] },
 ];
 
 /** Pages shown without the sidebar: signed-out pages and first-run setup. */
-const BARE_PREFIXES = ['/intro', '/login', '/register', '/onboarding', '/household-setup', '/welcome'];
+const BARE_PREFIXES = ['/intro', '/login', '/register', '/onboarding', '/welcome'];
 
 /** Pages laid out as a single phone-width column. */
-const NARROW_PREFIXES = ['/login', '/register', '/onboarding', '/household-setup'];
+const NARROW_PREFIXES = ['/login', '/register', '/onboarding'];
+
+/** Phone-width forms opened from inside the app: they keep the sidebar and sit in a centred column. */
+const CENTRED_PREFIXES = ['/household-setup'];
 
 export function showsSidebar(pathname: string | null | undefined): boolean {
   if (!pathname || pathname === '/') return false;
@@ -121,7 +124,15 @@ export default function WebShell({ children }: { children: React.ReactNode }) {
           <Text style={styles.addButtonText}>Add transaction</Text>
         </Pressable>
       </View>
-      <View style={styles.page}>{children}</View>
+      <View style={styles.page}>
+        {CENTRED_PREFIXES.some((p) => pathname?.startsWith(p)) ? (
+          <View style={styles.centredFrame}>
+            <View style={styles.centredColumn}>{children}</View>
+          </View>
+        ) : (
+          children
+        )}
+      </View>
     </View>
   );
 }
@@ -161,5 +172,7 @@ const styles = StyleSheet.create({
   addButtonText: { color: web.onAccent, fontSize: 14, fontWeight: '600' },
   page: { flex: 1, minWidth: 0 },
   narrowFrame: { flex: 1, backgroundColor: web.bg, alignItems: 'center' },
+  centredFrame: { flex: 1, backgroundColor: web.bg, alignItems: 'center' },
+  centredColumn: { flex: 1, width: '100%', maxWidth: 560 },
   narrowColumn: { flex: 1, width: '100%', maxWidth: 480 },
 });

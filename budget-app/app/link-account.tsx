@@ -482,17 +482,13 @@ export default function LinkAccountScreen() {
     institutionName?: string,
   ) => {
     try {
-      const baseUrl = api.getBaseUrl();
-      const res = await fetch(`${baseUrl}/auth/exchange_token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          public_token: publicToken,
-          user_id: userId,
-          institution_name: institutionName ?? '',
-        }),
+      // Through the API client, so the request carries the sign-in (Bearer token on a phone,
+      // cookie in a browser). A bare fetch here was rejected with 401.
+      await api.post('/auth/exchange_token', {
+        public_token: publicToken,
+        user_id: userId,
+        institution_name: institutionName ?? '',
       });
-      if (!res.ok) throw new Error(`Exchange failed: ${res.status}`);
 
       // Sync transactions, investments, and liabilities from the newly linked account
       try {

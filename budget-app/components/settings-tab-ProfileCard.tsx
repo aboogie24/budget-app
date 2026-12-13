@@ -67,15 +67,17 @@ export function ProfileCard({
           <Text style={styles.badgeText}>{plan}</Text>
         </TouchableOpacity>
       </View>
-      <TouchableOpacity
-        style={styles.editBtn}
-        onPress={onEditPress}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="button"
-        accessibilityLabel="Edit profile"
-      >
-        <Ionicons name="create-outline" size={16} color={colors.primary2} />
-      </TouchableOpacity>
+      {onEditPress ? (
+        <TouchableOpacity
+          style={styles.editBtn}
+          onPress={onEditPress}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Edit profile"
+        >
+          <Ionicons name="create-outline" size={16} color={colors.primary2} />
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }

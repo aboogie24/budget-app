@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"io"
 	"log"
 	"net/http"
 
@@ -309,11 +310,23 @@ func UpdateCategory(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id := vars["id"]
 
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
 	var category models.Category
-	if err := json.NewDecoder(r.Body).Decode(&category); err != nil {
+	if err := json.Unmarshal(raw, &category); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		log.Printf("Invalid JSON: %v", err)
 		return
+	}
+	// Which optional fields the request actually named. One left out keeps its stored value;
+	// a rename must not unlink the category from its budget or reset its place in the list.
+	sent := sentJSONFields(raw)
+	var sortOrder *int
+	if sent["sort_order"] {
+		sortOrder = &category.SortOrder
 	}
 
 	uid, err := uuid.FromString(id)
@@ -348,25 +361,41 @@ func UpdateCategory(w http.ResponseWriter, r *http.Request) {
 		    icon = COALESCE($5, icon), sort_order = COALESCE($6, sort_order)
 		WHERE id = $7
 	`, category.Name, category.Color, category.LimitAmount, category.RolloverEnabled,
-		category.Icon, category.SortOrder, uid)
+		category.Icon, sortOrder, uid)
 	if err != nil {
 		http.Error(w, "Failed to update category", http.StatusInternalServerError)
 		log.Printf("Update error: %v", err)
 		return
 	}
-	_, _ = conn.Exec(`DELETE FROM budget_categories WHERE category_id = $1`, uid)
-	if category.BudgetID != nil {
-		_, _ = conn.Exec(`
-			INSERT INTO budget_categories (budget_id, category_id)
-			VALUES ($1, $2)
-			ON CONFLICT (category_id) DO UPDATE SET budget_id = EXCLUDED.budget_id
-		`, category.BudgetID, uid)
+	// "budget_id": null unlinks; a value links; leaving the field out changes nothing.
+	if sent["budget_id"] {
+		_, _ = conn.Exec(`DELETE FROM budget_categories WHERE category_id = $1`, uid)
+		if category.BudgetID != nil {
+			_, _ = conn.Exec(`
+				INSERT INTO budget_categories (budget_id, category_id)
+				VALUES ($1, $2)
+				ON CONFLICT (category_id) DO UPDATE SET budget_id = EXCLUDED.budget_id
+			`, category.BudgetID, uid)
+		}
 	}
 
 	category.ID = uid
 	log.Printf("Category updated: %s", category.Name)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(category)
+}
+
+// sentJSONFields reports which top-level keys a JSON object body contains.
+func sentJSONFields(raw []byte) map[string]bool {
+	var keys map[string]json.RawMessage
+	sent := map[string]bool{}
+	if err := json.Unmarshal(raw, &keys); err != nil {
+		return sent
+	}
+	for k := range keys {
+		sent[k] = true
+	}
+	return sent
 }
 
 func DeleteCategory(w http.ResponseWriter, r *http.Request) {

@@ -1,18 +1,20 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { getCurrentUser } from '@/utils/storage';
-import { useTheme } from '@/utils/ThemeContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '@/utils/apiClient';
 import { signOut } from '@/utils/session';
 import { getLinkedAccountStatus } from '@/utils/api';
 import CurrencyPicker from '@/components/CurrencyPicker';
-import { Currency, getCurrencySymbol } from '@/utils/currency';
+import { CURRENCIES, Currency, getCurrencySymbol } from '@/utils/currency';
 import GradientBackground from '@/components/GradientBackground';
 import { colors, spacing, radius, typography, onPrimary } from '@/utils/design-system';
+import { unregisterPushToken } from '@/utils/notifications';
+import { useIsWideWeb } from '@/utils/webLayout';
+import WebSettings from '@/components/web/WebSettings';
 import { SettingsRow } from '@/components/settings-tab-SettingsRow';
 import { SettingsGroup } from '@/components/settings-tab-SettingsGroup';
 import { ProfileCard } from '@/components/settings-tab-ProfileCard';
@@ -28,13 +30,12 @@ type Household = {
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { theme, toggleTheme } = useTheme();
+  const wide = useIsWideWeb();
   const { planLabel, plan } = useEntitlements();
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
   const [household, setHousehold] = useState<Household | null>(null);
   const [pushEnabled, setPushEnabled] = useState(true);
-  const [appLockEnabled, setAppLockEnabled] = useState(false);
   const [sharingSummary, setSharingSummary] = useState('Configure');
   const [pendingInviteCount, setPendingInviteCount] = useState(0);
   const [currencyCode, setCurrencyCode] = useState('USD');
@@ -116,6 +117,7 @@ export default function SettingsScreen() {
   }, []);
 
   const handleCurrencySelect = useCallback(async (currency: Currency) => {
+    const previous = currencyCode;
     setCurrencyCode(currency.code);
     try {
       const userId = await api.getUserId();
@@ -127,11 +129,10 @@ export default function SettingsScreen() {
       }
     } catch (e) {
       console.error('Failed to save currency preference:', e);
-      // Revert on error
-      setCurrencyCode('USD');
+      setCurrencyCode(previous);
       Alert.alert('Error', 'Failed to save currency preference');
     }
-  }, []);
+  }, [currencyCode]);
 
   const loadSharingPrefs = useCallback(async () => {
     try {
@@ -214,6 +215,9 @@ export default function SettingsScreen() {
         text: 'Log Out',
         style: 'destructive',
         onPress: async () => {
+          // While still signed in: take this device off the account's push list, so the next
+          // person to sign in here does not get this account's notifications.
+          await unregisterPushToken().catch(() => {});
           await signOut(api.getBaseUrl());
           router.replace('/login');
         },
@@ -245,6 +249,34 @@ export default function SettingsScreen() {
       </TouchableOpacity>
     </View>
   );
+
+  // A wide browser window gets the sectioned page; phones and narrow windows get the list below.
+  if (wide) {
+    return (
+      <WebSettings
+        loading={showSkeleton}
+        userName={userName}
+        userEmail={userEmail}
+        planLabel={planLabel}
+        plus={isPlus(plan)}
+        householdName={household?.name}
+        partnerEmail={household?.partner_name}
+        hasHousehold={hasHousehold}
+        householdError={!showSkeleton && householdError}
+        onRetryHousehold={loadHousehold}
+        pendingInviteCount={pendingInviteCount}
+        sharingSummary={sharingSummary}
+        linkedAccountErrors={linkedAccountErrors}
+        accountsError={!showSkeleton && accountsError}
+        currencyCode={currencyCode}
+        onCurrencyChange={(code) => {
+          const currency = CURRENCIES.find((c) => c.code === code);
+          if (currency) handleCurrencySelect(currency);
+        }}
+        onLogout={handleLogout}
+      />
+    );
+  }
 
   return (
     <GradientBackground variant="bgDarkPurple">
@@ -282,17 +314,7 @@ export default function SettingsScreen() {
               value={planLabel}
               onPress={() => router.push('/paywall')}
             />
-            {isPlus(plan) ? (
-              <SettingsRow
-                icon="card-outline"
-                title="Manage"
-                subtitle="Subscription placeholder"
-                onPress={() =>
-                  Alert.alert('Manage plan', 'Checkout not connected yet')
-                }
-                showDivider
-              />
-            ) : (
+            {isPlus(plan) ? null : (
               <SettingsRow
                 icon="sparkles-outline"
                 title="Upgrade"
@@ -422,46 +444,22 @@ export default function SettingsScreen() {
               value={`${getCurrencySymbol(currencyCode)} ${currencyCode}`}
               onPress={() => setCurrencyPickerVisible(true)}
             />
-            <SettingsRow
-              icon="notifications-outline"
-              title="Push Notifications"
-              subtitle="Budget alerts & reminders"
-              accessory="switch"
-              switchValue={pushEnabled}
-              onSwitchChange={handlePushToggle}
-              showDivider
-            />
-            <SettingsRow
-              icon="mail-outline"
-              title="Email Summaries"
-              subtitle="Weekly reports & alerts"
-              onPress={() =>
-                Alert.alert(
-                  'Coming soon',
-                  'Email preferences will be available in a future update.'
-                )
-              }
-              showDivider
-            />
-            <SettingsRow
-              icon="color-palette-outline"
-              title="Theme"
-              value={theme === 'dark' ? 'Dark' : 'Light'}
-              onPress={toggleTheme}
-              showDivider
-            />
+            {/* Push is delivered to phones only, so a browser gets no switch for it. */}
+            {Platform.OS !== 'web' ? (
+              <SettingsRow
+                icon="notifications-outline"
+                title="Push Notifications"
+                subtitle="Budget alerts & reminders"
+                accessory="switch"
+                switchValue={pushEnabled}
+                onSwitchChange={handlePushToggle}
+                showDivider
+              />
+            ) : null}
           </SettingsGroup>
 
-          {/* Security */}
-          <SettingsGroup label="SECURITY">
-            <SettingsRow
-              icon="lock-closed-outline"
-              title="App Lock"
-              subtitle="Face ID / Passcode"
-              accessory="switch"
-              switchValue={appLockEnabled}
-              onSwitchChange={setAppLockEnabled}
-            />
+          {/* Account */}
+          <SettingsGroup label="ACCOUNT">
             <TouchableOpacity
               onPress={handleLogout}
               style={styles.logoutBtn}

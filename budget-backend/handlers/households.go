@@ -48,8 +48,7 @@ func GetHouseholdForUser(w http.ResponseWriter, r *http.Request) {
 	`, userID)
 	if err != nil {
 		log.Printf("GetHouseholdForUser query error for user %s: %v", userID, err)
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"error": "Query error"})
+		http.Error(w, "Query error", http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()

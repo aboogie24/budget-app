@@ -368,14 +368,17 @@ export default function BudgetSettingsScreen() {
     const prevSnapshot = categories;
     setCategories((prev) => prev.map((c) => (c.id === cat.id ? { ...c, ...updates } : c)));
     try {
-      const updated: any = await api.put(`/auth/categories/${cat.id}`, {
+      const saved = {
         name: updates.name ?? cat.name,
         color: updates.color ?? cat.color,
         limit_amount: updates.limit_amount ?? cat.limit_amount ?? 0,
         rollover_enabled: updates.rollover_enabled ?? cat.rollover_enabled ?? false,
         budget_id: updates.budget_id ?? cat.budget_id ?? null,
-      });
-      setCategories((prev) => prev.map((c) => (c.id === cat.id ? { ...c, ...updated } : c)));
+      };
+      await api.put(`/auth/categories/${cat.id}`, saved);
+      // Keep the row as it was plus what was just saved. The API's reply leaves fields it did not
+      // touch empty (type: ""), and merging that in dropped the category out of this list.
+      setCategories((prev) => prev.map((c) => (c.id === cat.id ? { ...c, ...saved } : c)));
     } catch (e) {
       console.error('Failed to update category:', e);
       setCategories(prevSnapshot);

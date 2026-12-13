@@ -65,13 +65,18 @@ func RegisterPushToken(w http.ResponseWriter, r *http.Request) {
 }
 
 // UnregisterPushToken removes a push token.
-// DELETE /auth/push-token  body: { token }
+// DELETE /auth/push-token?token=…  (or body: { token })
 func UnregisterPushToken(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Token string `json:"token"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Token == "" {
-		http.Error(w, "invalid body: token required", http.StatusBadRequest)
+	// The app sends the token as ?token=…; a JSON body is accepted too.
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	if body.Token == "" {
+		body.Token = r.URL.Query().Get("token")
+	}
+	if body.Token == "" {
+		http.Error(w, "token required", http.StatusBadRequest)
 		return
 	}
 	actor, ok := actingUser(w, r)
