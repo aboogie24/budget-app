@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { paperScheme } from './paperScheme';
 // Theme configuration for CoupleFlow glassmorphic design system
 
 export type Theme = 'light' | 'dark';
@@ -90,7 +91,27 @@ const paperTheme: (typeof themes)[Theme] = {
   infoColor: '#2563C9',
 } as unknown as (typeof themes)[Theme];
 
-export const getTheme = (theme: Theme) => (Platform.OS === 'web' ? paperTheme : themes[theme]);
+const paperDarkTheme = {
+  bgGradient: ['#17151B', '#17151B', '#17151B'],
+  glass: { backgroundColor: '#201D26', borderColor: '#322E3A', borderWidth: 1 },
+  glassLight: { backgroundColor: '#201D26', borderColor: '#322E3A', borderWidth: 1 },
+  glassDarker: { backgroundColor: '#28242F', borderColor: '#322E3A', borderWidth: 1 },
+  textPrimary: '#EFEBF4',
+  textSecondary: '#CFC9D8',
+  textMuted: '#A8A2B3',
+  accent: '#B79CF5',
+  accentLight: '#C4AEF8',
+  accentDark: '#A98BEF',
+  successColor: '#6FD3A0',
+  warningColor: '#E5B657',
+  errorColor: '#F08A80',
+  infoColor: '#7FB0F5',
+} as unknown as (typeof themes)[Theme];
+
+// On the web the scheme is fixed when the page loads (utils/paperScheme.ts), so the argument
+// only matters on the phone.
+export const getTheme = (theme: Theme) =>
+  Platform.OS === 'web' ? (paperScheme === 'dark' ? paperDarkTheme : paperTheme) : themes[theme];
 
 export const glassStyles = {
   blur: 16,

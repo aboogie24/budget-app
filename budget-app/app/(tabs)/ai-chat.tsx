@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
 import { api } from '../../utils/apiClient';
-import { colors, spacing, radius, typography, glassEffects, onPrimary, themed, themedBorder } from '../../utils/design-system';
+import { colors, spacing, radius, typography, glassEffects, isPaper, isPaperDark, onPrimary, themed, themedBorder } from '../../utils/design-system';
 import GradientBackground from '../../components/GradientBackground';
 import Markdown from 'react-native-markdown-display';
 import { useEntitlements } from '@/hooks/useEntitlements';
@@ -52,10 +52,10 @@ type PendingAction = {
 // bubble in the conversation (the VirtualizedList slow-update warning).
 const mdStyles = StyleSheet.create({
   body: { color: colors.text, fontSize: 15, lineHeight: 22 },
-  heading1: { color: '#fff', fontSize: 20, fontWeight: '700' as const, marginTop: 12, marginBottom: 6 },
-  heading2: { color: '#fff', fontSize: 18, fontWeight: '700' as const, marginTop: 10, marginBottom: 4 },
-  heading3: { color: '#fff', fontSize: 16, fontWeight: '600' as const, marginTop: 8, marginBottom: 4 },
-  strong: { color: '#fff', fontWeight: '700' as const },
+  heading1: { color: themed('#fff'), fontSize: 20, fontWeight: '700' as const, marginTop: 12, marginBottom: 6 },
+  heading2: { color: themed('#fff'), fontSize: 18, fontWeight: '700' as const, marginTop: 10, marginBottom: 4 },
+  heading3: { color: themed('#fff'), fontSize: 16, fontWeight: '600' as const, marginTop: 8, marginBottom: 4 },
+  strong: { color: themed('#fff'), fontWeight: '700' as const },
   em: { color: colors.text, fontStyle: 'italic' as const },
   bullet_list: { marginTop: 4, marginBottom: 4 },
   ordered_list: { marginTop: 4, marginBottom: 4 },
@@ -63,9 +63,10 @@ const mdStyles = StyleSheet.create({
   bullet_list_icon: { color: colors.accent, fontSize: 14, marginRight: 6, marginTop: 2 },
   ordered_list_icon: { color: colors.accent, fontSize: 14, marginRight: 6, marginTop: 2 },
   code_inline: { backgroundColor: 'rgba(124,58,237,0.15)', color: colors.accent, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13 },
-  fence: { backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 8, padding: 12, marginVertical: 8 },
-  code_block: { color: '#e0e0f0', fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13 },
-  blockquote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 12, marginVertical: 6, opacity: 0.9 },
+  fence: { backgroundColor: isPaper && !isPaperDark ? colors.surfaceDark : 'rgba(0,0,0,0.3)', borderRadius: 8, padding: 12, marginVertical: 8 },
+  code_block: { color: themed('#e0e0f0'), fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13 },
+  // The markdown library gives quotes a light grey ground; on the web they sit on the bubble instead.
+  blockquote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 12, marginVertical: 6, opacity: 0.9, ...(isPaper ? { backgroundColor: 'transparent' } : null) },
   hr: { backgroundColor: themed('rgba(255,255,255,0.1)'), height: 1, marginVertical: 12 },
   table: { borderColor: themedBorder('rgba(255,255,255,0.1)') },
   th: { backgroundColor: 'rgba(124,58,237,0.1)', padding: 8 },
@@ -974,7 +975,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   userText: {
-    color: '#fff',
+    color: isPaper ? onPrimary : '#fff',
   },
   typingDots: {
     marginTop: 6,
@@ -1081,7 +1082,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.borderLight,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    backgroundColor: isPaper ? colors.bg : 'rgba(15, 23, 42, 0.6)',
   },
   textInput: {
     flex: 1,

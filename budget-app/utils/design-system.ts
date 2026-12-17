@@ -1,4 +1,5 @@
 import { StyleSheet, ViewStyle, TextStyle, Dimensions, Platform } from 'react-native';
+import { paperScheme } from './paperScheme';
 
 /**
  * CoupleFlow Design System
@@ -76,12 +77,45 @@ const paperColors: typeof darkColors = {
   glassStrong: '#FAF8F4',
 };
 
-export const isPaper = Platform.OS === 'web';
+// Paper after dark: the same layout on a warm near-black, with the plum lifted to lavender so
+// it still reads. Filled buttons are lavender with dark lettering.
+const paperDarkColors: typeof darkColors = {
+  primary: '#A98BEF',
+  primary2: '#B79CF5',
+  accent: '#C4AEF8',
 
-export const colors = isPaper ? paperColors : darkColors;
+  bg: '#17151B',
+  surface: '#201D26',
+  surface2: '#28242F',
+  surfaceDark: '#121015',
+
+  text: '#EFEBF4',
+  textMuted: '#A8A2B3',
+  textDark: '#857F90',
+
+  success: '#6FD3A0',
+  successDeep: '#1F6B48',
+  warning: '#E5B657',
+  error: '#F08A80',
+  info: '#7FB0F5',
+
+  border: '#322E3A',
+  borderLight: 'rgba(239,235,244,0.08)',
+  borderGlass: '#322E3A',
+
+  glassLight: '#201D26',
+  glassMedium: '#201D26',
+  glassStrong: '#28242F',
+};
+
+export const isPaper = Platform.OS === 'web';
+/** The web app in its dark scheme. Always false on the phone. */
+export const isPaperDark = isPaper && paperScheme === 'dark';
+
+export const colors = isPaper ? (isPaperDark ? paperDarkColors : paperColors) : darkColors;
 
 /** Text and icons on a filled plum button or a coloured banner, in either palette. */
-export const onPrimary = isPaper ? '#FFFFFF' : darkColors.text;
+export const onPrimary = isPaper ? (isPaperDark ? '#17151B' : '#FFFFFF') : darkColors.text;
 
 /**
  * Colours for a plain on/off Switch, in either palette: spread into the component.
@@ -90,7 +124,7 @@ export const onPrimary = isPaper ? '#FFFFFF' : darkColors.text;
  */
 export const switchColors = {
   thumbColor: isPaper ? '#FFFFFF' : darkColors.text,
-  trackColor: { true: colors.primary2, false: isPaper ? '#CFC8BC' : darkColors.glassMedium },
+  trackColor: { true: colors.primary2, false: isPaper ? (isPaperDark ? '#4A4556' : '#CFC8BC') : darkColors.glassMedium },
   ...(isPaper ? ({ activeThumbColor: '#FFFFFF' } as object) : {}),
 };
 
@@ -101,6 +135,9 @@ export const displayFont = isPaper ? 'Newsreader, "Iowan Old Style", Georgia, se
 // Some screens spell a dark-theme colour out instead of using a token. `themed` leaves it alone
 // on the phone and gives its Paper equivalent in a browser.
 const PAPER_EQUIVALENT: Record<string, string> = {
+  '#fff': '#24202B',
+  '#ffffff': '#24202B',
+  '#e0e0f0': '#24202B',
   '#f8fafc': '#24202B',
   '#f1f5f9': '#24202B',
   '#e5e7eb': '#24202B',
@@ -117,11 +154,23 @@ const PAPER_EQUIVALENT: Record<string, string> = {
   '#1e293b': '#FFFFFF',
 };
 
+// Dark Paper keeps the light-on-dark literals as written and only swaps the navy grounds.
+const PAPER_DARK_EQUIVALENT: Record<string, string> = {
+  '#0f172a': '#17151B',
+  '#1a2e5e': '#17151B',
+  '#0f0a1e': '#201D26',
+  '#1e293b': '#201D26',
+  '#a855f7': '#B79CF5',
+  '#7c3aed': '#A98BEF',
+  '#c084fc': '#C4AEF8',
+};
+
 const WHITE_GLASS = /^rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/;
 
 /** A text, icon or background colour written for the dark theme. */
 export function themed(dark: string): string {
   if (!isPaper) return dark;
+  if (isPaperDark) return WHITE_GLASS.test(dark) ? '#201D26' : PAPER_DARK_EQUIVALENT[dark.toLowerCase()] ?? dark;
   if (WHITE_GLASS.test(dark)) return '#FFFFFF';
   return PAPER_EQUIVALENT[dark.toLowerCase()] ?? dark;
 }
@@ -129,6 +178,7 @@ export function themed(dark: string): string {
 /** A border or divider colour written for the dark theme. */
 export function themedBorder(dark: string): string {
   if (!isPaper) return dark;
+  if (isPaperDark) return WHITE_GLASS.test(dark) ? '#322E3A' : PAPER_DARK_EQUIVALENT[dark.toLowerCase()] ?? dark;
   if (WHITE_GLASS.test(dark)) return '#E4DFD5';
   return PAPER_EQUIVALENT[dark.toLowerCase()] ?? dark;
 }
@@ -154,9 +204,9 @@ export const chartCategorical = [
 // ─── GRADIENT DEFINITIONS ───
 export const gradients = {
   // Background gradients
-  bgDark: (isPaper ? ['#F3F0EA', '#F3F0EA', '#F3F0EA'] : ['#0f172a', '#1a1040', '#0f172a']) as readonly [string, string, string],
-  bgDarkPurple: (isPaper ? ['#F3F0EA', '#F3F0EA', '#F3F0EA'] : ['#0f172a', '#1a0a40', '#0f172a']) as readonly [string, string, string],
-  bgDeep: (isPaper ? ['#F3F0EA', '#F3F0EA', '#F3F0EA'] : ['#0a0e27', '#0f172a', '#0a0e27']) as readonly [string, string, string],
+  bgDark: (isPaper ? [colors.bg, colors.bg, colors.bg] : ['#0f172a', '#1a1040', '#0f172a']) as readonly [string, string, string],
+  bgDarkPurple: (isPaper ? [colors.bg, colors.bg, colors.bg] : ['#0f172a', '#1a0a40', '#0f172a']) as readonly [string, string, string],
+  bgDeep: (isPaper ? [colors.bg, colors.bg, colors.bg] : ['#0a0e27', '#0f172a', '#0a0e27']) as readonly [string, string, string],
 
   // Accent gradients (purple to violet)
   primaryGradient: [colors.primary, colors.primary2] as const,
@@ -210,7 +260,7 @@ export const glassEffects = {
     overflow: 'hidden' as const,
     // Add shadow for elevation (React Native style)
     shadowColor: '#000',
-    shadowOpacity: isPaper ? 0.08 : 0.2,
+    shadowOpacity: isPaper && !isPaperDark ? 0.08 : 0.2,
     shadowOffset: { width: 0, height: 8 },
     shadowRadius: 16,
     elevation: 8,
