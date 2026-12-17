@@ -9,6 +9,7 @@ import { usePathname, useRouter, type Href } from 'expo-router';
 import { fetchAccountBalances } from '@/utils/api';
 import { isDebtAccount } from '@/utils/ledger';
 import { usePaperFonts } from '@/utils/paperFonts';
+import { paperScheme, setPaperScheme } from '@/utils/paperScheme';
 import { DISPLAY_FONT, SIDEBAR_WIDTH, useIsWideWeb, web } from '@/utils/webLayout';
 import { formatMoney } from './format';
 
@@ -123,6 +124,14 @@ export default function WebShell({ children }: { children: React.ReactNode }) {
           <Ionicons name="add" size={17} color={web.onAccent} />
           <Text style={styles.addButtonText}>Add transaction</Text>
         </Pressable>
+        <Pressable
+          onPress={() => setPaperScheme(paperScheme === 'dark' ? 'light' : 'dark')}
+          accessibilityRole="button"
+          style={({ hovered }: any) => [styles.schemeToggle, hovered && styles.navItemHover]}
+        >
+          <Ionicons name={paperScheme === 'dark' ? 'sunny-outline' : 'moon-outline'} size={16} color={web.textMuted} />
+          <Text style={styles.schemeToggleText}>{paperScheme === 'dark' ? 'Light mode' : 'Dark mode'}</Text>
+        </Pressable>
       </View>
       <View style={styles.page}>
         {CENTRED_PREFIXES.some((p) => pathname?.startsWith(p)) ? (
@@ -138,6 +147,8 @@ export default function WebShell({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  schemeToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 40, borderRadius: 999, marginTop: 8 },
+  schemeToggleText: { color: web.textMuted, fontSize: 13, fontWeight: '500' },
   frame: { flex: 1, flexDirection: 'row', backgroundColor: web.bg },
   sidebar: {
     width: SIDEBAR_WIDTH,

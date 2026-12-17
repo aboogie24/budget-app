@@ -1,7 +1,8 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Theme, getTheme } from './theme';
+import { paperScheme, setPaperScheme } from './paperScheme';
 
 type ThemeContextType = {
   theme: Theme;
@@ -14,13 +15,15 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const systemTheme = useColorScheme() as Theme | null;
-  const [theme, setThemeState] = useState<Theme>('dark');
+  const [theme, setThemeState] = useState<Theme>(Platform.OS === 'web' ? paperScheme : 'dark');
   const [loading, setLoading] = useState(true);
 
   // Load theme preference from storage
   useEffect(() => {
     const loadTheme = async () => {
       try {
+        // The web scheme is already decided, from the same saved choice (utils/paperScheme.ts).
+        if (Platform.OS === 'web') return;
         const savedTheme = await AsyncStorage.getItem('coupleflow_theme');
         if (savedTheme === 'light' || savedTheme === 'dark') {
           setThemeState(savedTheme);
@@ -38,6 +41,11 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   }, [systemTheme]);
 
   const setTheme = (newTheme: Theme) => {
+    if (Platform.OS === 'web') {
+      // Web styles are built once per page load: save the choice and reload in it.
+      setPaperScheme(newTheme);
+      return;
+    }
     setThemeState(newTheme);
     AsyncStorage.setItem('coupleflow_theme', newTheme).catch((error) => {
       console.warn('Failed to save theme preference:', error);
