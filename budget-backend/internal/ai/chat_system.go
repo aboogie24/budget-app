@@ -5,9 +5,10 @@ import (
 	"log"
 )
 
-// BuildLiveSystemPrompt assembles SystemPrompt + AppGuide + financial context +
-// memories + action outcomes. Financial numbers use household sharing gates.
-func BuildLiveSystemPrompt(dbConn *sql.DB, userID, householdID, userName, convoID string) string {
+// BuildLiveSystemPrompt assembles the base prompt for the household's AI mode ("light" on Free,
+// "full" on Plus) + AppGuide + financial context + memories + action outcomes. Financial numbers
+// use household sharing gates.
+func BuildLiveSystemPrompt(dbConn *sql.DB, userID, householdID, userName, convoID, aiMode string) string {
 	ctxData := ContextData{UserName: userName}
 	if householdID != "" {
 		var hhName string
@@ -20,7 +21,7 @@ func BuildLiveSystemPrompt(dbConn *sql.DB, userID, householdID, userName, convoI
 	if err := LoadFinancialContext(dbConn, userID, householdID, &ctxData); err != nil {
 		log.Printf("BuildLiveSystemPrompt: financial context error: %v", err)
 	}
-	systemPrompt := SystemPrompt + "\n\n" + AppGuide
+	systemPrompt := SystemPromptForMode(aiMode) + "\n\n" + AppGuide
 	if contextBlock := BuildContextBlock(ctxData); contextBlock != "" {
 		systemPrompt += "\n\n" + contextBlock
 	}
