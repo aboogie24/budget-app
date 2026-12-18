@@ -85,6 +85,14 @@ jobs:
             --set web.apiUrl=https://app.example.com --set web.origin=https://app.example.com/ > /dev/null 2>&1; then
             echo "web.apiUrl equal to web.origin should fail"; exit 1
           fi
+      - name: Render with pgAdmin on
+        run: |
+          helm template budget-api budget-backend/chart \
+            --set pgadmin.enabled=true --set pgadmin.existingSecret=pgadmin-login > /dev/null
+          # Without a sign-in Secret the chart must refuse to render.
+          if helm template budget-api budget-backend/chart --set pgadmin.enabled=true > /dev/null 2>&1; then
+            echo "pgadmin.enabled without pgadmin.existingSecret should fail"; exit 1
+          fi
 
   version:
     name: Version
