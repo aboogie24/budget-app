@@ -94,7 +94,7 @@ func SendAIMessage(w http.ResponseWriter, r *http.Request) {
 	var userName string
 	_ = conn.QueryRow(`SELECT COALESCE(full_name, email) FROM users WHERE id = $1`, userID).Scan(&userName)
 	householdID := db.ResolveHouseholdID(conn.Raw(), userID)
-	systemPrompt := ai.BuildLiveSystemPrompt(conn.Raw(), userID, householdID, userName, convoID)
+	systemPrompt := ai.BuildLiveSystemPrompt(conn.Raw(), userID, householdID, userName, convoID, ent.AIMode)
 
 	// Build Claude request. Model defaults to ai.ChatModel (Opus 4.8) in the
 	// client. Adaptive thinking + high effort buys the deeper, couple-aware
