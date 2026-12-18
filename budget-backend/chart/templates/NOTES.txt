@@ -16,6 +16,18 @@ WARNING: neither web.origin nor env.CORS_ALLOWED_ORIGINS is set, so the API
 will refuse signed-in requests from the web app's pages.
 {{- end }}
 {{- end }}
+{{- if .Values.pgadmin.enabled }}
+
+pgAdmin (database admin page, not reachable from outside the cluster):
+  kubectl port-forward svc/{{ include "budget-api.pgadmin.fullname" . }} 5050:80
+  then open http://localhost:5050 and sign in with the email and password
+  from Secret "{{ .Values.pgadmin.existingSecret }}".
+{{- if .Values.postgresql.enabled }}
+  The database password it asks for is the "password" key of Secret
+  "{{ .Release.Name }}-postgresql".
+{{- end }}
+  Turn it off again (pgadmin.enabled=false) when you are done.
+{{- end }}
 
 Quick check:
   kubectl port-forward svc/{{ include "budget-api.fullname" . }} 8080:{{ .Values.service.port }}

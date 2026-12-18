@@ -82,3 +82,23 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 app.kubernetes.io/component: web
 {{ include "budget-api.web.selectorLabels" . }}
 {{- end }}
+
+{{/*
+pgAdmin, the optional database admin page. Like the web app, its pods carry
+their own app.kubernetes.io/name so the API's Service never picks them up.
+*/}}
+{{- define "budget-api.pgadmin.fullname" -}}
+{{- printf "%s-pgadmin" (include "budget-api.fullname" . | trunc 55 | trimSuffix "-") -}}
+{{- end }}
+
+{{- define "budget-api.pgadmin.selectorLabels" -}}
+app.kubernetes.io/name: {{ printf "%s-pgadmin" (include "budget-api.name" .) }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{- define "budget-api.pgadmin.labels" -}}
+helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+app.kubernetes.io/component: pgadmin
+{{ include "budget-api.pgadmin.selectorLabels" . }}
+{{- end }}

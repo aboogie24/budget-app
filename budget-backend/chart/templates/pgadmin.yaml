@@ -1,0 +1,112 @@
+{{- if .Values.pgadmin.enabled }}
+{{- $secret := required "pgadmin.existingSecret is required when pgadmin.enabled=true (a Secret with the keys \"email\" and \"password\" for the pgAdmin sign-in)" .Values.pgadmin.existingSecret }}
+# The database is listed in pgAdmin from the start. No password is stored
+# here: pgAdmin asks for the database password on the first connection.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "budget-api.pgadmin.fullname" . }}
+  labels:
+    {{- include "budget-api.pgadmin.labels" . | nindent 4 }}
+data:
+  servers.json: |
+    {
+      "Servers": {
+        "1": {
+          "Name": "CoupleFlow",
+          "Group": "Servers",
+          "Host": {{ include "budget-api.dbHost" . | quote }},
+          "Port": {{ include "budget-api.dbPort" . }},
+          "MaintenanceDB": {{ include "budget-api.dbName" . | quote }},
+          "Username": {{ include "budget-api.dbUser" . | quote }},
+          "SSLMode": "prefer"
+        }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "budget-api.pgadmin.fullname" . }}
+  labels:
+    {{- include "budget-api.pgadmin.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  # pgAdmin keeps its own settings on a volume that only lasts as long as the pod.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "budget-api.pgadmin.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "budget-api.pgadmin.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/servers: {{ printf "%s:%s:%s:%s" (include "budget-api.dbHost" .) (include "budget-api.dbPort" .) (include "budget-api.dbName" .) (include "budget-api.dbUser" .) | sha256sum }}
+    spec:
+      securityContext:
+        fsGroup: 5050
+      containers:
+        - name: pgadmin
+          image: "{{ .Values.pgadmin.image.repository }}:{{ .Values.pgadmin.image.tag }}"
+          imagePullPolicy: {{ .Values.pgadmin.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          env:
+            - name: PGADMIN_DEFAULT_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: email
+            - name: PGADMIN_DEFAULT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: password
+            - name: PGADMIN_SERVER_JSON_FILE
+              value: /pgadmin4/config/servers.json
+            # Do not call out to pgadmin.org to look for a newer version.
+            - name: PGADMIN_CONFIG_UPGRADE_CHECK_ENABLED
+              value: "False"
+          readinessProbe:
+            httpGet:
+              path: /misc/ping
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          volumeMounts:
+            - name: servers
+              mountPath: /pgadmin4/config
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/pgadmin
+          resources:
+            {{- toYaml .Values.pgadmin.resources | nindent 12 }}
+      volumes:
+        - name: servers
+          configMap:
+            name: {{ include "budget-api.pgadmin.fullname" . }}
+        - name: data
+          emptyDir: {}
+---
+# ClusterIP only, on purpose: reach it with kubectl port-forward. A database
+# admin page should not have an address on the internet.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "budget-api.pgadmin.fullname" . }}
+  labels:
+    {{- include "budget-api.pgadmin.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "budget-api.pgadmin.selectorLabels" . | nindent 4 }}
+{{- end }}

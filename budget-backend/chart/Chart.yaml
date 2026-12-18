@@ -1,6 +1,6 @@
 apiVersion: v2
 name: budget-api
-description: CoupleFlow budget API + PostgreSQL, with the optional web app
+description: CoupleFlow budget API + PostgreSQL, with the optional web app and pgAdmin
 type: application
 version: 0.3.0
 # Tracks the API release tag (see .github/workflows/build.yml);

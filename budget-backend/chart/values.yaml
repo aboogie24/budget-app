@@ -167,6 +167,29 @@ postgresql:
   # image:
   #   repository: bitnamilegacy/postgresql
 
+# ─── pgAdmin ─────────────────────────────────────────────────
+# A web page for looking at and editing the database by hand (for example to
+# move a household to the Plus plan). Off by default. It gets no ingress and
+# no route: open it with
+#   kubectl port-forward svc/<release>-budget-api-pgadmin 5050:80
+# and browse to http://localhost:5050. Anyone who can sign in to it can read
+# and change every account's data, so turn it off again when you are done.
+pgadmin:
+  enabled: false
+  image:
+    repository: dpage/pgadmin4
+    tag: "9.20"
+    pullPolicy: IfNotPresent
+  # REQUIRED when enabled: a Secret you create, holding the pgAdmin sign-in:
+  #   kubectl create secret generic pgadmin-login \
+  #     --from-literal=email=<an address> --from-literal=password=<a password>
+  # The address is only a sign-in name; no mail is sent to it. pgAdmin
+  # refuses addresses ending in .local or .test.
+  existingSecret: ""
+  resources: {}
+  #  requests: { cpu: 50m, memory: 256Mi }
+  #  limits: { memory: 512Mi }
+
 # Used when postgresql.enabled=false (bring your own database).
 # The password must then be provided as PG_PASS via secretEnv/existingSecret.
 externalDatabase:
