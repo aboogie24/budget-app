@@ -47,9 +47,11 @@ jobs:
           cache-dependency-path: budget-backend/go.sum
       - run: go vet ./...
       - run: go test ./...
-      - name: Version script
+      - name: Version scripts
         working-directory: .
-        run: bash .github/scripts/next-version.test.sh
+        run: |
+          bash .github/scripts/next-version.test.sh
+          bash .github/scripts/release-labels.test.sh
 
   chart:
     name: Helm chart
@@ -130,14 +132,14 @@ jobs:
             fi
             # On main: the labels of every pull request merged since the last release, so a merge that was
             # queued behind another one still counts. The biggest label wins.
-            labels=""
+            # A pull request with no version label counts as a patch, so one labelled skip-release
+            # cannot hold back the unlabelled ones merged after it (release-labels.sh).
+            merged=""
             for sha in $commits; do
-              found="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/pulls" --jq '.[].labels[].name' 2>/dev/null || true)"
-              labels="$labels $found"
+              found="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/pulls" --jq '.[] | "#\(.number) \([.labels[].name] | join(" "))"' 2>/dev/null || true)"
+              merged="$merged"$'\n'"$found"
             done
-            # A commit left out of a release on purpose does not hold back the ones that came with it.
-            labels=" $(echo "$labels" | tr '\n' ' ') "
-            if echo "$labels" | grep -qE ' (major|minor|patch) '; then labels="$(echo "$labels" | sed 's/ skip-release / /g; s/ skip-release / /g')"; fi
+            labels="$(echo "$merged" | sort -u | bash .github/scripts/release-labels.sh)"
           fi
 
           reason=""
