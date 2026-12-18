@@ -13,6 +13,9 @@ name: Build
 # The API and the web app are released together, under one version, so a chart version always installs
 # a matching pair. If neither changed since the last release (only the native iOS/Android projects or
 # documents did, say), nothing is published and no version number is used.
+#
+# After a release, if anything the iPhone app is built from changed since the last one, an iPhone
+# build for TestFlight is started (the iOS build workflow).
 on:
   push:
     branches: [main]
@@ -106,6 +109,8 @@ jobs:
       bump: ${{ steps.next.outputs.bump }}
       # True only on main with a version to publish.
       publish: ${{ steps.next.outputs.publish }}
+      # True when something the iPhone app is built from changed since the last release.
+      phone: ${{ steps.next.outputs.phone }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -162,12 +167,23 @@ jobs:
             if [ -z "$version" ]; then reason="skip-release"; fi
           fi
 
+          # What the iPhone app is built from: the Expo app, minus what only the web, Android, the
+          # tests or the documents use. A release that only touched the API starts no iPhone build:
+          # each one uses up one of the month's builds on EAS.
+          phone_paths=(budget-app ':!budget-app/android' ':!budget-app/docs' ':!budget-app/e2e' ':!budget-app/.maestro'
+                       ':!budget-app/*.md' ':!budget-app/Dockerfile' ':!budget-app/.dockerignore' ':!budget-app/docker'
+                       ':!budget-app/components/web' ':!budget-app/**/__tests__' ':!budget-app/jest.*'
+                       ':!budget-app/eslint.config.js' ':!budget-app/.vscode' ':!budget-app/.claude')
+          phone=true
+          if [ -n "$last_tag" ] && git diff --quiet "$last_tag" HEAD -- "${phone_paths[@]}"; then phone=false; fi
+
           publish=false
           if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ -n "$version" ]; then publish=true; fi
           {
             echo "version=$version"
             echo "bump=$bump"
             echo "publish=$publish"
+            echo "phone=$phone"
           } >> "$GITHUB_OUTPUT"
 
           {
@@ -185,6 +201,7 @@ jobs:
             elif [ "$publish" = "true" ]; then
               echo "### Releasing v$version"
               echo "The last version was **v$last**; this is a **$bump** change."
+              if [ "$phone" = "true" ]; then echo; echo "The phone app changed, so an iPhone build for TestFlight follows."; fi
             else
               echo "### Nothing published from this branch"
               echo "Only main publishes. From main this would be **v$version** (a **$bump** change after **v$last**)."
@@ -292,3 +309,18 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           gh release create "v${VERSION}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "API v${VERSION}" --generate-notes
+
+  phone:
+    name: Phone app
+    # After the release, so the app never arrives before the API it expects. Only when the app changed.
+    needs: [version, release]
+    if: needs.version.outputs.publish == 'true' && needs.version.outputs.phone == 'true'
+    uses: ./.github/workflows/ios.yml
+    with:
+      profile: production
+      submit: true
+      # EAS takes about 20 minutes; the release does not wait for it.
+      wait: false
+      note: v${{ needs.version.outputs.version }}
+    secrets:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

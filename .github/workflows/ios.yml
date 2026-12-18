@@ -2,8 +2,11 @@ name: iOS build
 
 # Builds the iPhone app on Expo's build service (EAS) and, if asked, sends it to TestFlight.
 #
-# Started by hand only (Actions → iOS build → Run workflow): every run uses an EAS build, so it does
-# not run on each push. Pick the branch to build from in the "Run workflow" menu.
+# Two ways in:
+#   - The Build workflow calls this after a release when the phone app changed since the last one.
+#     It starts a production build that EAS sends to TestFlight by itself, and does not wait for it.
+#   - By hand (Actions → iOS build → Run workflow), from any branch picked in the "Run workflow" menu.
+#     This waits for the build, so the run shows whether it worked.
 #
 # Needs one repository secret, EXPO_TOKEN: an access token for the Expo account that owns the
 # project (expo.dev → Account settings → Access tokens). Signing certificates and the App Store
@@ -12,6 +15,27 @@ name: iOS build
 # The API address the app talks to comes from the EAS environment of the chosen profile
 # (EXPO_PUBLIC_API_URL in "production"), not from this file.
 on:
+  workflow_call:
+    inputs:
+      profile:
+        description: Build profile from budget-app/eas.json
+        type: string
+        default: production
+      submit:
+        description: Send the finished build to TestFlight (production profile only)
+        type: boolean
+        default: false
+      wait:
+        description: Wait for EAS to finish, so this run fails if the build does
+        type: boolean
+        default: true
+      note:
+        description: Shown next to the build on expo.dev, e.g. the release it belongs to
+        type: string
+        default: ''
+    secrets:
+      EXPO_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       profile:
@@ -23,13 +47,22 @@ on:
         description: Send the finished build to TestFlight (production profile only)
         type: boolean
         default: false
+      wait:
+        description: Wait for EAS to finish, so this run fails if the build does
+        type: boolean
+        default: true
+      note:
+        description: Shown next to the build on expo.dev (optional)
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  # One iPhone build per branch at a time; a second run waits instead of cutting the first off.
-  group: ios-build-${{ github.ref }}
+  # One iPhone build at a time, so two builds never ask EAS for the same build number. A second run
+  # waits instead of cutting the first off.
+  group: ios-build
   cancel-in-progress: false
 
 jobs:
@@ -44,6 +77,8 @@ jobs:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       PROFILE: ${{ inputs.profile }}
       SUBMIT: ${{ inputs.submit }}
+      WAIT: ${{ inputs.wait }}
+      NOTE: ${{ inputs.note }}
     steps:
       - uses: actions/checkout@v4
 
@@ -77,9 +112,19 @@ jobs:
 
       - name: Build
         run: |
-          args=(--platform ios --profile "$PROFILE" --non-interactive --freeze-credentials --wait
-                --message "CI ${GITHUB_REF_NAME} ${GITHUB_SHA::7}")
+          message="CI ${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+          if [ -n "$NOTE" ]; then message="$NOTE (${GITHUB_SHA::7})"; fi
+          args=(--platform ios --profile "$PROFILE" --non-interactive --freeze-credentials --message "$message")
+          # Without the wait, EAS builds it (about 20 minutes) and submits it by itself; a build that
+          # fails there shows on expo.dev, not here.
+          if [ "$WAIT" = "true" ]; then args+=(--wait); else args+=(--no-wait); fi
           if [ "$SUBMIT" = "true" ]; then
             args+=(--auto-submit)
           fi
-          npx --yes eas-cli@latest build "${args[@]}"
+          npx --yes eas-cli@latest build "${args[@]}" | tee "$RUNNER_TEMP/eas.txt"
+          {
+            if [ "$WAIT" = "true" ]; then echo "### iPhone build finished"; else echo "### iPhone build started"; fi
+            if [ "$SUBMIT" = "true" ]; then echo "EAS sends it to TestFlight when it is done."; else echo "Not sent to TestFlight."; fi
+            echo
+            grep -Eo 'https://expo\.dev/[^ ]+' "$RUNNER_TEMP/eas.txt" | sort -u | sed 's/^/- /' || true
+          } >> "$GITHUB_STEP_SUMMARY"
