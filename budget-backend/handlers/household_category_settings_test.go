@@ -242,15 +242,19 @@ func TestLinkCategoryToBudget_LeavesOtherHouseholdsLinks(t *testing.T) {
 	}
 }
 
-// The daily budget alert adds up spending per budget. A built-in category is shared by every
-// household, so it must only count the budget's own household's transactions.
-func TestRunBudgetAlerts_CountsOnlyTheBudgetsHouseholdSpending(t *testing.T) {
+// The daily budget alert only looks at budgets whose alert is switched on, and adds up each one's
+// spending with the shared rule: the budget owner's or household's expenses only (a built-in
+// category is shared by every household), matched by tag, category or, for a starter budget, name.
+func TestRunBudgetAlerts_UsesEnabledAlertsAndTheSharedSpendingRule(t *testing.T) {
 	mock := categoriesMock(t)
 
-	mock.ExpectQuery(`LEFT JOIN transactions t ON t.category_id = bc.category_id(?s).*` +
-		`AND \(t.user_id = b.user_id\s+OR \(b.household_id IS NOT NULL AND t.household_id = b.household_id\)\)`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "household_id", "name", "amount", "spent", "threshold"}).
-			AddRow(testBudgetA, testHouseholdA, "Food", 400.0, 100.0, 80))
+	mock.ExpectQuery(`JOIN spending_alerts sa ON sa.budget_id = b.id AND sa.is_enabled = true`).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "household_id", "name", "amount", "threshold"}).
+			AddRow(testBudgetA, testHouseholdA, "Food", 400.0, 80))
+	mock.ExpectQuery(`AND \(t.user_id = b.user_id\s+OR \(b.household_id IS NOT NULL AND t.household_id = b.household_id\)\)(?s).*`+
+		`LOWER\(TRIM\(b.name\)\) IN \(LOWER\(TRIM\(c.name\)\), LOWER\(TRIM\(p.name\)\)\)`).
+		WithArgs(testBudgetA, sqlmock.AnyArg(), sqlmock.AnyArg()).
+		WillReturnRows(sqlmock.NewRows([]string{"spent"}).AddRow(100.0))
 
 	RunBudgetAlerts()
 

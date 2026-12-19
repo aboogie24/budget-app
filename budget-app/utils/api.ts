@@ -274,8 +274,10 @@ export async function fetchActivityFeed(limit = 50, offset = 0) {
 export async function fetchSpendingAlerts() {
   const userId = await api.getUserId();
   if (!userId) throw new Error('User not found');
-  const data = await api.get<any[]>('/auth/spending-alerts', { user_id: userId });
-  return Array.isArray(data) ? data : [];
+  // The server answers { spending_alerts: [...] }; reading it as a bare list always gave none.
+  const data = await api.get<any>('/auth/spending-alerts', { user_id: userId });
+  const list = Array.isArray(data) ? data : data?.spending_alerts;
+  return Array.isArray(list) ? (list as any[]) : [];
 }
 
 export async function checkBudgetThresholds() {

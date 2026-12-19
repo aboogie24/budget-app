@@ -18,6 +18,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { checkBudgetThresholds, fetchSpendingAlerts, upsertSpendingAlert } from '@/utils/api';
+import { api } from '@/utils/apiClient';
+import { getCurrentUser } from '@/utils/storage';
+import { alertRowsForBudgets } from '@/utils/budgetRows';
 import { BackButton } from '@/components/BackButton';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
@@ -42,7 +45,7 @@ type Alert = {
 };
 
 type AlertConfig = {
-  id: string;
+  id?: string;
   budget_id: string;
   budget_name?: string;
   budget_amount?: number;
@@ -88,7 +91,8 @@ function AlertHealthSummary({
   totalBudgets: number;
 }) {
   const overCount = activeAlerts.filter((a) => a.percent_used >= 100).length;
-  const nearCount = activeAlerts.length;
+  // Only budgets past their threshold: every budget with an alert comes back, on track or not.
+  const nearCount = activeAlerts.filter((a) => a.over_threshold).length;
 
   let icon: IoniconName;
   let color: string;
@@ -358,12 +362,18 @@ export default function SpendingAlertsScreen() {
   const loadAlerts = useCallback(async () => {
     try {
       setError(null);
-      const [activeData, configData] = await Promise.all([
+      const user = await getCurrentUser();
+      const [activeData, configData, budgetData] = await Promise.all([
         checkBudgetThresholds(),
         fetchSpendingAlerts(),
+        user?.id ? api.get<any[]>(`/auth/budgets/user/${user.id}`) : Promise.resolve([]),
       ]);
       setActiveAlerts(activeData || []);
-      setAlertConfigs(configData || []);
+      // One row per budget, so a budget that never had an alert can be given one. The list used to
+      // hold saved alerts only, and with none saved it claimed there were no budgets.
+      setAlertConfigs(
+        alertRowsForBudgets(Array.isArray(budgetData) ? budgetData : [], configData || []),
+      );
     } catch (err) {
       setError((err as Error).message || 'Failed to load alerts');
     } finally {
@@ -467,7 +477,7 @@ export default function SpendingAlertsScreen() {
               <Ionicons name="notifications-off-outline" size={26} color={colors.textDark} />
               <Text style={styles.noticeTitle}>No alerts configured</Text>
               <Text style={styles.noticeSub}>
-                Create a shared budget with your partner to get alerts before you overspend.
+                Set a budget to get alerts before you overspend.
               </Text>
               <TouchableOpacity
                 style={styles.cta}

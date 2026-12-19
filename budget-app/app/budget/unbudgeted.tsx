@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/utils/apiClient';
 import { getCurrentUser } from '@/utils/storage';
+import { isUnbudgetedSpending } from '@/utils/budgetRows';
 import { BackButton } from '@/components/BackButton';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
@@ -30,6 +31,7 @@ import {
 type Transaction = {
   id: string;
   amount: number;
+  type?: string;
   category_id?: string;
   category_name?: string;
   category_color?: string;
@@ -45,6 +47,10 @@ type BudgetSummaryCategory = {
 };
 
 type BudgetSummaryItem = {
+  id: string;
+  name?: string;
+  category_id?: string | null;
+  source?: string;
   categories: BudgetSummaryCategory[];
 };
 
@@ -170,10 +176,12 @@ export default function UnbudgetedScreen() {
         }
       }
 
-      // Filter transactions to those whose category is NOT budgeted
+      // Spending that no budget covers. Income is not spending (a salary used to head this list),
+      // and a starter budget covers the category of the same name.
       const transactions = Array.isArray(txData) ? txData : [];
       const unbudgeted = transactions.filter(
-        (tx) => tx.category_id && !budgetedIds.has(tx.category_id)
+        (tx) =>
+          tx.category_id && !budgetedIds.has(tx.category_id) && isUnbudgetedSpending(tx, budgets)
       );
 
       // Group by parent category (or by category itself if no parent)

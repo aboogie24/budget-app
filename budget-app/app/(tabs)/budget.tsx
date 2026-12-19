@@ -2,6 +2,7 @@ import WebBudgets from '@/components/web/WebBudgets';
 import { useIsWideWeb } from '@/utils/webLayout';
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { budgetSaveErrorMessage, parseBudgetAmount } from '@/utils/budgetAmount';
+import { placeBudgets } from '@/utils/budgetRows';
 import {
   View,
   Text,
@@ -64,6 +65,8 @@ type CategoryData = {
   spent: number;
   unverified_count: number;
   subcategories: SubcategoryData[];
+  /** A budget with no category to sit on (a starter budget whose name matches none): its own row. */
+  standalone?: boolean;
 };
 
 type CategoryFromAPI = {
@@ -88,6 +91,7 @@ type BudgetSummaryItem = {
   percent: number;
   frequency: string;
   category_id?: string;
+  source?: string;
   categories: {
     id: string;
     name: string;
@@ -279,9 +283,15 @@ const CategoryBudgetRow = ({
   onSetBudget: (categoryId: string, budgetId: string | null | undefined, amount: number) => void;
   isSubcategory?: boolean;
 }) => {
+  // A budget with no category has no category transactions to open and nothing to review.
+  const standalone = 'standalone' in category && !!category.standalone;
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState('');
   const inputRef = useRef<TextInput>(null);
+  // Pressing Done fires onSubmitEditing and then, as the field loses focus, onBlur. Both end the
+  // edit, so this makes sure one edit is saved once: a second save was refused as a duplicate
+  // budget and showed an error although the first had gone through.
+  const submittedRef = useRef(false);
   const router = useRouter();
 
   // Drill into this category's transactions.
@@ -318,11 +328,14 @@ const CategoryBudgetRow = ({
 
   const handleStartEdit = () => {
     setEditValue(hasBudget ? String(budgeted) : '');
+    submittedRef.current = false;
     setEditing(true);
     setTimeout(() => inputRef.current?.focus(), 100);
   };
 
   const handleSubmit = () => {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
     const val = parseBudgetAmount(editValue);
     if (val != null) {
       onSetBudget(category.id, category.budget_id, val);
@@ -371,7 +384,8 @@ const CategoryBudgetRow = ({
         style={{ flex: 1, minWidth: 0 }}
         activeOpacity={0.6}
         onPress={openTransactions}
-        accessibilityRole="button"
+        disabled={standalone}
+        accessibilityRole={standalone ? 'text' : 'button'}
         accessibilityLabel={
           hasBudget
             ? `${category.name}, ${fmt(spent)} ${actualVerb} of ${fmt(budgeted)}, ${
@@ -380,7 +394,7 @@ const CategoryBudgetRow = ({
                   : incomeAhead
                     ? `${fmt(spent - budgeted)} ahead`
                     : `${fmt(budgeted - spent)} ${isIncome ? 'to go' : 'left'}`
-              }. Double tap to view transactions.`
+              }${standalone ? '' : '. Double tap to view transactions.'}`
             : `${category.name}, ${fmt(spent)} ${actualVerb}, no budget set. Double tap to view transactions.`
         }
       >
@@ -645,8 +659,8 @@ const CategoryGroup = ({
           {(category.subcategories || []).map((sub) => (
             <CategoryBudgetRow key={sub.id} category={sub} onSetBudget={onSetBudget} isSubcategory />
           ))}
-          {/* Add Subcategory button */}
-          <TouchableOpacity
+          {/* Add Subcategory button — not for a budget that has no category */}
+          {!category.standalone && <TouchableOpacity
             onPress={() => onAddSub(category.id)}
             accessibilityRole="button"
             accessibilityLabel={`Add subcategory to ${category.name}`}
@@ -670,7 +684,7 @@ const CategoryGroup = ({
             <Text style={[typography.caption, { color: colors.primary2, fontWeight: '700' }]}>
               Add Subcategory
             </Text>
-          </TouchableOpacity>
+          </TouchableOpacity>}
         </View>
       )}
     </View>
@@ -1141,16 +1155,15 @@ function BudgetScreenPhone() {
         summary?.spent_by_category || summary?.earned_by_category
       );
 
+      // Which category each budget shows on: by its category_id, or for a starter budget (which
+      // has none) by name. The rest get rows of their own below, so every budget Home shows is here.
+      const placed = placeBudgets(summary?.budgets || [], cats);
+      for (const [categoryId, b] of Object.entries(placed.byCategoryId)) {
+        budgetByCategoryId[categoryId] = { budget_id: b.id, budgeted: b.budgeted, spent: b.spent };
+      }
+
       if (summary?.budgets) {
         for (const b of summary.budgets) {
-          // The budget itself may be mapped to a category_id
-          if (b.category_id) {
-            budgetByCategoryId[b.category_id] = {
-              budget_id: b.id,
-              budgeted: b.budgeted,
-              spent: b.spent,
-            };
-          }
           if (hasCategoryActuals) continue;
           // Fallback: accumulate spending + unverified counts from the
           // categories array inside each budget.
@@ -1171,7 +1184,20 @@ function BudgetScreenPhone() {
         }
       }
 
-      return cats.map((cat) => {
+      const standaloneRows: CategoryData[] = placed.standalone.map((b) => ({
+        id: `budget:${b.id}`,
+        name: b.name,
+        color: colors.primary,
+        type: b.type || 'expense',
+        budget_id: b.id,
+        budget_amount: b.budgeted,
+        spent: b.spent || 0,
+        unverified_count: 0,
+        subcategories: [],
+        standalone: true,
+      }));
+
+      const categoryRows = cats.map((cat) => {
         const budgetInfo = budgetByCategoryId[cat.id];
         const catSpent =
           actualFor(cat.id, cat.type) ?? spentByCategoryId[cat.id] ?? budgetInfo?.spent ?? 0;
@@ -1212,6 +1238,7 @@ function BudgetScreenPhone() {
           subcategories,
         };
       });
+      return [...categoryRows, ...standaloneRows];
     },
     []
   );

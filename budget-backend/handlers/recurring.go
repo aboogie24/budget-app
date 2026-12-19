@@ -319,37 +319,41 @@ func RunBudgetAlerts() {
 	monthStart := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
 	monthEnd := monthStart.AddDate(0, 1, 0)
 
-	// Find budgets where spending meets or exceeds their configured threshold
-	// JOIN with spending_alerts to get custom thresholds, defaulting to 80%
+	// Budgets whose alert is switched on, with the threshold chosen for each. A budget with no
+	// alert, or with its alert switched off, sends nothing: that is what the alerts screen shows.
 	rows, err := client.Query(`
-		SELECT b.id, b.household_id, b.name, b.amount,
-		       COALESCE(SUM(t.amount), 0) AS spent,
-		       COALESCE(sa.threshold_percent, 80) AS threshold
+		SELECT b.id, b.household_id, b.name, b.amount, sa.threshold_percent
 		FROM budgets b
-		LEFT JOIN spending_alerts sa ON sa.budget_id = b.id AND sa.is_enabled = true
-		LEFT JOIN budget_categories bc ON bc.budget_id = b.id
-		-- A built-in category is shared by every household, so only count spending by the
-		-- budget's owner or their household, never another household's.
-		LEFT JOIN transactions t ON t.category_id = bc.category_id
-			AND t.type = 'expense'
-			AND t.date >= $1 AND t.date < $2
-			AND (t.user_id = b.user_id
-			     OR (b.household_id IS NOT NULL AND t.household_id = b.household_id))
+		JOIN spending_alerts sa ON sa.budget_id = b.id AND sa.is_enabled = true
 		WHERE b.type = 'expense' AND b.amount > 0 AND b.household_id IS NOT NULL
-		GROUP BY b.id, b.household_id, b.name, b.amount, sa.threshold_percent
-	`, monthStart.Format("2006-01-02"), monthEnd.Format("2006-01-02"))
+	`)
 	if err != nil {
 		log.Printf("budget alerts: query error: %v", err)
 		return
 	}
-	defer rows.Close()
+
+	type alertBudget struct {
+		id, householdID, name string
+		budgeted              float64
+		threshold             int
+	}
+	var due []alertBudget
+	for rows.Next() {
+		var a alertBudget
+		if err := rows.Scan(&a.id, &a.householdID, &a.name, &a.budgeted, &a.threshold); err != nil {
+			continue
+		}
+		due = append(due, a)
+	}
+	rows.Close()
 
 	sent := 0
-	for rows.Next() {
-		var budgetID, householdID, name string
-		var budgeted, spent float64
-		var threshold int
-		if err := rows.Scan(&budgetID, &householdID, &name, &budgeted, &spent, &threshold); err != nil {
+	for _, a := range due {
+		budgetID, householdID, name, budgeted, threshold := a.id, a.householdID, a.name, a.budgeted, a.threshold
+		// The same spending rule as the alerts screen and the Budget page.
+		spent, err := budgetSpent(client, budgetID, monthStart, monthEnd)
+		if err != nil {
+			log.Printf("budget alerts: spending for %s: %v", budgetID, err)
 			continue
 		}
 
