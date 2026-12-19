@@ -1186,6 +1186,7 @@ export default function LinkAccountScreen() {
         <SafeAreaView style={styles.flex}>
           {renderHeader(true)}
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
@@ -1225,6 +1226,7 @@ export default function LinkAccountScreen() {
         {renderHeader(refreshing)}
 
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
@@ -1330,6 +1332,7 @@ function NativePlaidFlow({
       <SafeAreaView style={styles.flex}>
         {renderHeader()}
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >

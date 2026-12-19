@@ -550,6 +550,7 @@ export default function CategorySettings() {
 
     return (
       <FlatList
+        keyboardShouldPersistTaps="handled"
         data={error ? [] : filteredCategories}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.container}
@@ -695,6 +696,7 @@ export default function CategorySettings() {
                 {/* Icon */}
                 <Text style={styles.fieldLabel}>ICON</Text>
                 <ScrollView
+                  keyboardShouldPersistTaps="handled"
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.iconGrid}

@@ -681,6 +681,7 @@ export default function AIChatScreen() {
 
           {/* Messages */}
           <FlatList
+            keyboardShouldPersistTaps="handled"
             ref={flatListRef}
             data={messages}
             keyExtractor={(item) => item.id}

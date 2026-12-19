@@ -33,7 +33,9 @@ func LoginUser(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Close()
 
-	row := conn.QueryRow("SELECT id, email, COALESCE(full_name,''), password, COALESCE(onboarding_complete, FALSE) FROM users WHERE email = $1", loginReq.Email)
+	// An email address is the same whatever its capitals. Phones capitalise the first letter of a
+	// field, and "Sam@example.com" used to be refused as a wrong password.
+	row := conn.QueryRow("SELECT id, email, COALESCE(full_name,''), password, COALESCE(onboarding_complete, FALSE) FROM users WHERE LOWER(email) = $1", normalizeEmail(loginReq.Email))
 	var user models.User
 	var onboardingComplete bool
 	if err := row.Scan(&user.ID, &user.Email, &user.FullName, &user.Password, &onboardingComplete); err != nil {

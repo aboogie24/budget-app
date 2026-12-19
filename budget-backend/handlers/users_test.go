@@ -15,7 +15,7 @@ import (
 func TestRegisterUser_ValidRegistration(t *testing.T) {
 	withUsersMockDB(t, func(mock sqlmock.Sqlmock) {
 		// Check for existing user
-		mock.ExpectQuery(`SELECT id FROM users WHERE email = `).
+		mock.ExpectQuery(`SELECT id FROM users WHERE LOWER\(email\) = `).
 			WithArgs("newuser@example.com").
 			WillReturnError(sql.ErrNoRows)
 
@@ -26,7 +26,8 @@ func TestRegisterUser_ValidRegistration(t *testing.T) {
 
 	body := map[string]interface{}{
 		"id":       "11111111-1111-1111-1111-111111111111",
-		"email":    "newuser@example.com",
+		// Typed with capitals and a stray space: looked up and stored as newuser@example.com.
+		"email":    " NewUser@Example.com",
 		"password": "SecurePassword123",
 		"full_name": "John Doe",
 	}
@@ -55,7 +56,7 @@ func TestRegisterUser_ValidRegistration(t *testing.T) {
 func TestRegisterUser_DuplicateEmail(t *testing.T) {
 	withUsersMockDB(t, func(mock sqlmock.Sqlmock) {
 		// Check for existing user - returns existing ID
-		mock.ExpectQuery(`SELECT id FROM users WHERE email = `).
+		mock.ExpectQuery(`SELECT id FROM users WHERE LOWER\(email\) = `).
 			WithArgs("existing@example.com").
 			WillReturnRows(sqlmock.NewRows([]string{"id"}).
 				AddRow("22222222-2222-2222-2222-222222222222"))

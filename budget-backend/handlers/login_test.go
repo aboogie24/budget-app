@@ -67,6 +67,31 @@ func TestLoginUser_ValidLogin(t *testing.T) {
 	}
 }
 
+// An email address is the same whatever its capitals: phones capitalise the first letter.
+func TestLoginUser_EmailCapitalsDoNotMatter(t *testing.T) {
+	withLoginMockDB(t, func(mock sqlmock.Sqlmock) {
+		user := models.User{ID: "11111111-1111-1111-1111-111111111111", Email: "user@example.com", Password: "SecurePassword123"}
+		user.HashPassword()
+
+		mock.ExpectQuery(`FROM users WHERE LOWER\(email\) = \$1`).
+			WithArgs("user@example.com").
+			WillReturnRows(sqlmock.NewRows([]string{
+				"id", "email", "full_name", "password", "onboarding_complete",
+			}).AddRow(user.ID, user.Email, "John Doe", user.Password, false))
+	})
+
+	b, _ := json.Marshal(map[string]interface{}{"email": " User@Example.COM ", "password": "SecurePassword123"})
+	req := httptest.NewRequest(http.MethodPost, "/login", bytes.NewReader(b))
+	req.Header.Set("Content-Type", "application/json")
+	rr := httptest.NewRecorder()
+
+	LoginUser(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", rr.Code, rr.Body.String())
+	}
+}
+
 func TestLoginUser_UserNotFound(t *testing.T) {
 	withLoginMockDB(t, func(mock sqlmock.Sqlmock) {
 		// Fetch user query - user not found

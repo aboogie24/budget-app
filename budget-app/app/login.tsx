@@ -1,6 +1,6 @@
 // app/login.tsx
 import { sessionToStore } from '@/utils/session';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import DismissKeyboard from '@/components/DismissKeyboard';
 import {
   View,
@@ -114,6 +114,9 @@ type AuthFieldProps = {
   disabled: boolean;
   showPassword?: boolean;
   onToggleShowPassword?: () => void;
+  /** Return on the keyboard: move to the password from the email, sign in from the password. */
+  onSubmit?: (text: string) => void;
+  inputRef?: React.RefObject<TextInput | null>;
 };
 
 function LoginAuthField({
@@ -127,6 +130,8 @@ function LoginAuthField({
   disabled,
   showPassword,
   onToggleShowPassword,
+  onSubmit,
+  inputRef,
 }: AuthFieldProps) {
   const isPassword = variant === 'password';
   const leadingIcon = isPassword ? 'lock-closed-outline' : 'mail-outline';
@@ -159,6 +164,10 @@ function LoginAuthField({
         onChangeText={onChangeText}
         onFocus={onFocus}
         onBlur={onBlur}
+        ref={inputRef}
+        returnKeyType={isPassword ? 'go' : 'next'}
+        onSubmitEditing={(e) => onSubmit?.(e.nativeEvent.text)}
+        submitBehavior={isPassword ? 'blurAndSubmit' : 'submit'}
         editable={!disabled}
         style={styles.fieldInput}
         numberOfLines={1}
@@ -232,8 +241,10 @@ export default function LoginScreen() {
   const router = useRouter();
   const API_URL = api.getBaseUrl();
 
+  const passwordRef = useRef<TextInput>(null);
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [passwordState, setPassword] = useState('');
+  const password = passwordState;
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(null);
@@ -279,7 +290,10 @@ export default function LoginScreen() {
     router.replace(user.onboarding_complete ? '/(tabs)/dashboard' : '/onboarding');
   };
 
-  const handleLogin = async () => {
+  // typedPassword is what the password field holds when Return is pressed there. Return can arrive
+  // before the last keystroke has reached `password`, which sent the password one letter short.
+  const handleLogin = async (typedPassword?: unknown) => {
+    const password = typeof typedPassword === 'string' ? typedPassword : passwordState;
     if (submitting) return;
     if (email.trim().length === 0 || password.length === 0) return;
     setError(null);
@@ -447,6 +461,7 @@ export default function LoginScreen() {
                   onBlur={() => setFocusedField(null)}
                   hasError={fieldsHaveError}
                   disabled={submitting}
+                  onSubmit={() => passwordRef.current?.focus()}
                 />
 
                 <LoginAuthField
@@ -463,6 +478,8 @@ export default function LoginScreen() {
                   disabled={submitting}
                   showPassword={showPassword}
                   onToggleShowPassword={() => setShowPassword((s) => !s)}
+                  inputRef={passwordRef}
+                  onSubmit={handleLogin}
                 />
 
                 <TouchableOpacity

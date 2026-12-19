@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/aboogie/budget-backend/db"
 	"github.com/aboogie/budget-backend/internal/entitlements"
@@ -125,6 +126,11 @@ func GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(resp)
 }
 
+// normalizeEmail is the form an email address is compared in: trimmed and lower case.
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
+}
+
 func RegisterUser(w http.ResponseWriter, r *http.Request) {
 	var user models.User
 	log.Print("Registration Started")
@@ -132,6 +138,9 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid input", http.StatusBadRequest)
 		return
 	}
+
+	// Stored in lower case, so the same address cannot be registered twice with different capitals.
+	user.Email = normalizeEmail(user.Email)
 
 	// Input validation
 	if user.Email == "" || !isValidEmail(user.Email) {
@@ -161,7 +170,7 @@ func RegisterUser(w http.ResponseWriter, r *http.Request) {
 
 	// Check for existing user
 	var existingID string
-	err = conn.QueryRow("SELECT id FROM users WHERE email = $1", user.Email).Scan(&existingID)
+	err = conn.QueryRow("SELECT id FROM users WHERE LOWER(email) = $1", user.Email).Scan(&existingID)
 	if err != nil && err != sql.ErrNoRows {
 		http.Error(w, "Database query error", http.StatusInternalServerError)
 		return

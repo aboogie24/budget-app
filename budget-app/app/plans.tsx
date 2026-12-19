@@ -1714,7 +1714,7 @@ export default function PlansScreen() {
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent}>
           {error ? (
             <ErrorState
               title="Something went wrong"

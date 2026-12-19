@@ -511,6 +511,7 @@ function TransactionListPhone() {
           <TransactionListSkeleton />
         ) : (
           <SectionList
+            keyboardShouldPersistTaps="handled"
             sections={sections}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.listContent}

@@ -107,6 +107,7 @@ export default function CurrencyPicker({
 
           {/* Currency List */}
           <FlatList
+            keyboardShouldPersistTaps="handled"
             data={filteredCurrencies}
             renderItem={renderCurrencyItem}
             keyExtractor={(item) => item.code}
