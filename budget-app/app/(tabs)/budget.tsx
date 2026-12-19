@@ -8,7 +8,7 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Dimensions,
+  useWindowDimensions,
   Platform,
   Modal,
   RefreshControl,
@@ -752,6 +752,8 @@ const AddCategoryModal = ({
   const [budget, setBudget] = useState('');
   const [color, setColor] = useState(PICKER_COLORS[0]);
   const [icon, setIcon] = useState('home');
+  // Read on every render so the sheet follows the window (rotation, a folding screen, split view).
+  const { height: windowHeight } = useWindowDimensions();
 
   const handleSave = () => {
     if (name.trim()) {
@@ -774,7 +776,7 @@ const AddCategoryModal = ({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.sheetBackdrop}>
-          <View style={styles.sheet}>
+          <View style={[styles.sheet, { maxHeight: windowHeight * 0.85 }]}>
             {/* Header */}
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Add Category</Text>
@@ -1981,7 +1983,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: radius.xxl,
     borderTopRightRadius: radius.xxl,
     padding: spacing.lg,
-    maxHeight: Dimensions.get('window').height * 0.85,
     borderWidth: 1,
     borderColor: colors.borderGlass,
     borderBottomWidth: 0,

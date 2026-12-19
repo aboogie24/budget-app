@@ -1,5 +1,6 @@
 import { StyleSheet, type TextStyle } from 'react-native';
 import { colors, spacing, radius, typography, glassEffects, onPrimary } from '@/utils/design-system';
+import { narrowColumn } from '@/utils/wideLayout';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -24,6 +25,8 @@ export const styles = StyleSheet.create({
   headerTitle: { flex: 1, textAlign: 'center', color: colors.text, ...typography.bodyBold },
   skipHeaderText: { color: colors.primary2, ...typography.smallBold },
   scrollContent: {
+    // A phone-width column, centred, on a wide screen (an unfolded iPhone Duo, an iPad).
+    ...narrowColumn,
     flexGrow: 1,
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xxl,

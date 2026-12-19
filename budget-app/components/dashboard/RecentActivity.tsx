@@ -66,7 +66,8 @@ export function RecentActivity({ transactions, resolvePartner, onSeeAll, onPress
           const amountColor = getValueColor(isIncome ? tx.amount : -tx.amount);
           const partner = resolvePartner(tx);
           const category = tx.category_name || tx.category || 'Uncategorized';
-          const name = tx.category_name || tx.category || tx.note || 'Transaction';
+          // The note is what the person typed ("Movie night"); the category sits under it.
+          const name = tx.note?.trim() || tx.category_name || tx.category || 'Transaction';
           const a11y = `${name}, ${category}, ${isIncome ? 'income' : 'expense'} ${money(tx.amount)}${
             partner ? `, by ${partner.name}` : ''
           }.`;

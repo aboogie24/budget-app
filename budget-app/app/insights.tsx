@@ -5,7 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -29,7 +29,6 @@ import {
   onPrimary,
 } from '@/utils/design-system';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_LONG = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -132,6 +131,8 @@ function TrendChip({
 
 export default function InsightsScreen() {
   const router = useRouter();
+  // Read on every render so the chart follows the window (rotation, a folding screen, split view).
+  const { width: windowWidth } = useWindowDimensions();
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [year, setYear] = useState(now.getFullYear());
@@ -194,9 +195,9 @@ export default function InsightsScreen() {
 
   const chartBarWidth = useMemo(() => {
     if (!data || data.daily_spending.length === 0) return 4;
-    const usable = SCREEN_WIDTH - spacing.lg * 2 - spacing.lg * 2;
+    const usable = windowWidth - spacing.lg * 2 - spacing.lg * 2;
     return Math.max(usable / data.daily_spending.length - 2, 2);
-  }, [data]);
+  }, [data, windowWidth]);
 
   const highestDay = useMemo(() => {
     if (!data || data.daily_spending.length === 0) return null;

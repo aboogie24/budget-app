@@ -1,4 +1,7 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { SplitPanes } from '@/components/layout/SplitPanes';
+import { useIsWidePhone } from '@/utils/wideLayout';
+import { monthTotals } from '@/utils/homeGlance';
 import {
   View,
   Text,
@@ -21,6 +24,7 @@ import {
   fetchProperties,
   recordNetWorthSnapshot,
   type NetWorthSnapshotPoint,
+  fetchUserTransactions,
 } from '@/utils/api';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
@@ -41,7 +45,6 @@ import {
 // ── Types ──
 type Holding = { id: string; security_name?: string; ticker_symbol?: string; institution_value: number };
 type Debt = { id: string; name: string; balance: number; apr?: number; min_payment?: number; debt_category?: string; liability_type?: string; original_balance?: number; opening_balance?: number; linked_balance_id?: string | null };
-type Bill = { id: string; name: string; amount_due: number; status?: string };
 type Account = {
   id: string;
   name: string;
@@ -381,6 +384,7 @@ function GoalsSkeleton() {
 // ══════════════════════════════════════════════════════════════
 export default function FinancesScreen() {
   const router = useRouter();
+  const wide = useIsWidePhone();
 
   // ── State ──
   const [loading, setLoading] = useState(true);
@@ -392,11 +396,10 @@ export default function FinancesScreen() {
 
   // Data
   const [debts, setDebts] = useState<Debt[]>([]);
-  const [bills, setBills] = useState<Bill[]>([]);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
-  const [budgets, setBudgets] = useState<any>(null);
+  const [transactions, setTransactions] = useState<any[]>([]);
   const [netWorthHistory, setNetWorthHistory] = useState<NetWorthSnapshotPoint[]>([]);
 
   // ── Load Data ──
@@ -411,19 +414,15 @@ export default function FinancesScreen() {
         return;
       }
 
-      const [debtsData, billsData, holdingsData, accountsData, propertiesData] = await Promise.all([
+      const [debtsData, holdingsData, accountsData, propertiesData] = await Promise.all([
         api.get('/auth/debts', { user_id: user.id }).catch(() => []),
-        api.get('/auth/bills', { user_id: user.id }).catch(() => []),
         fetchInvestmentHoldings().catch(() => []),
         fetchAccountBalances().catch(() => []),
         fetchProperties().catch(() => []),
       ]);
 
-      // Try to load budgets for income/expenses
-      let budgetData = null;
-      try {
-        budgetData = await api.get(`/auth/budgets/user/${user.id}`);
-      } catch {}
+      // This month's cash flow comes from real transactions.
+      const txData = await fetchUserTransactions().catch(() => null);
 
       const nextDebts = Array.isArray(debtsData) ? (debtsData as Debt[]) : [];
       const nextHoldings = Array.isArray(holdingsData) ? (holdingsData as Holding[]) : [];
@@ -431,11 +430,10 @@ export default function FinancesScreen() {
       const nextProperties = Array.isArray(propertiesData) ? (propertiesData as Property[]) : [];
 
       setDebts(nextDebts);
-      setBills(Array.isArray(billsData) ? (billsData as Bill[]) : []);
       setHoldings(nextHoldings);
       setAccounts(nextAccounts);
       setProperties(nextProperties);
-      setBudgets(budgetData);
+      setTransactions(Array.isArray(txData) ? txData : []);
       setError(null);
 
       // ── Real net-worth history (no fabricated data). Record an idempotent
@@ -562,34 +560,15 @@ export default function FinancesScreen() {
 
   // ── Cash flow (this-month real; prior months only when real history exists) ──
   const now = new Date();
-  const countMonthlyAmount = (amount: number, frequency: string) => {
-    const f = (frequency || '').toLowerCase();
-    if (f === 'weekly') return amount * 4;
-    if (f === 'biweekly') return amount * 2;
-    if (f === '1st-15th') return amount * 2;
-    return amount; // monthly or default
-  };
-
-  const currentMonthIncome = useMemo(() => {
-    if (budgets && Array.isArray(budgets)) {
-      return budgets
-        .filter((b: any) => (b.type || '').toLowerCase() === 'income')
-        .reduce((sum: number, b: any) => sum + countMonthlyAmount(b.amount || 0, b.frequency), 0);
-    }
-    return 0;
-  }, [budgets]);
-
-  const currentMonthExpenses = useMemo(() => {
-    if (budgets && Array.isArray(budgets)) {
-      return budgets
-        .filter((b: any) => (b.type || '').toLowerCase() === 'expense')
-        .reduce((sum: number, b: any) => sum + countMonthlyAmount(b.amount || 0, b.frequency), 0);
-    }
-    return bills.reduce((sum, b) => sum + (b.amount_due || 0), 0);
-  }, [budgets, bills]);
+  // Real money in and out this month, from transactions: the same sum home shows. (This used to
+  // add up budgeted amounts, which made the card disagree with home.)
+  const { income: currentMonthIncome, expenses: currentMonthExpenses } = useMemo(
+    () => monthTotals(transactions),
+    [transactions],
+  );
 
   // Honesty rule: only render months for which we have a real value. We have a
-  // real value only for the current month (budget/bills derived). No Math.random().
+  // real value only for the current month (from transactions). No Math.random().
   const cashFlowData = useMemo(() => {
     const month = MONTH_NAMES[now.getMonth()];
     return [{ month, income: currentMonthIncome, expenses: currentMonthExpenses }];
@@ -708,6 +687,8 @@ export default function FinancesScreen() {
     { icon: 'receipt-outline', label: 'Bills', route: '/bills' },
     { icon: 'wallet-outline', label: 'Savings', route: '/savings' },
     { icon: 'cash-outline', label: 'Budget', route: '/(tabs)/budget' },
+    { icon: 'briefcase-outline', label: 'Investments', route: '/investments' },
+    { icon: 'home-outline', label: 'Properties', route: '/properties' },
     { icon: 'flag-outline', label: 'Priorities', route: '/priorities' },
     { icon: 'map-outline', label: 'Plans', route: '/plans' },
     { icon: 'swap-horizontal-outline', label: 'Transactions', route: '/transaction/list' },
@@ -778,58 +759,10 @@ export default function FinancesScreen() {
     />
   );
 
-  return (
-    <GradientBackground variant="bgDarkPurple" style={{ flex: 1 }}>
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        {renderHeader()}
-        {renderQuickAccess()}
-
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary2} colors={[colors.primary2]} />
-          }
-        >
-          {showSkeleton ? (
-            <GoalsSkeleton />
-          ) : error ? (
-            // ── Error state (glass card, replaces charts) ──
-            <>
-              {netWorth !== 0 && (
-                <View style={[glassEffects.glassFloating, styles.heroCard]}>
-                  <Text style={styles.heroLabel}>Combined Net Worth</Text>
-                  <Text style={styles.heroAmount}>{mask(balanceVisible, formatCurrency(netWorth))}</Text>
-                </View>
-              )}
-              <View style={[glassEffects.glass, styles.card, styles.errorCard]}>
-                <Ionicons name="alert-circle-outline" size={28} color={colors.error} />
-                <Text style={styles.errorTitle}>Couldn't load your finances</Text>
-                <TouchableOpacity onPress={() => loadData()} accessibilityRole="button" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                  <Text style={styles.retryText}>Retry</Text>
-                </TouchableOpacity>
-              </View>
-            </>
-          ) : isEmpty ? (
-            // ── Empty state (onboarding card + CTA) ──
-            <View style={[glassEffects.glass, styles.card, styles.emptyCard]}>
-              <Ionicons name="wallet-outline" size={32} color={colors.textDark} />
-              <Text style={styles.emptyTitle}>Let's see your net worth</Text>
-              <Text style={styles.emptySubcopy}>Link an account or add a property to build the full picture.</Text>
-              <TouchableOpacity
-                onPress={() => router.push('/link-account' as any)}
-                activeOpacity={0.85}
-                accessibilityRole="button"
-                accessibilityLabel="Link an account"
-                style={styles.emptyCtaWrap}
-              >
-                <LinearGradient colors={[colors.primary, colors.primary2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.emptyCta}>
-                  <Text style={styles.emptyCtaText}>Link an account</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <>
+  // The page in two halves, so a wide screen can put them side by side: the totals and charts,
+  // then the lists (accounts, debt payoff).
+  const overviewBlock = (
+    <>
               {/* ═══ TIER 1 — Net Worth Hero (only card that floats) ═══ */}
               <View
                 style={[glassEffects.glassFloating, styles.heroCard]}
@@ -973,6 +906,10 @@ export default function FinancesScreen() {
                 </View>
               )}
 
+    </>
+  );
+  const listsBlock = (
+    <>
               {/* ═══ TIER 4 — Accounts (expandable) ═══ */}
               <View style={[glassEffects.glass, styles.accountsCard]}>
                 <GoalsSectionHeader
@@ -1049,9 +986,86 @@ export default function FinancesScreen() {
                   ))}
                 </View>
               )}
+    </>
+  );
+  const refreshControl = (
+    <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary2} colors={[colors.primary2]} />
+  );
+  const split = wide && !showSkeleton && !error && !isEmpty;
+
+  return (
+    <GradientBackground variant="bgDarkPurple" style={{ flex: 1 }}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+        {renderHeader()}
+        {renderQuickAccess()}
+
+        {split ? (
+          <SplitPanes
+            name="finance"
+            left={
+              <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
+                {overviewBlock}
+              </ScrollView>
+            }
+            right={
+              <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+                {listsBlock}
+              </ScrollView>
+            }
+          />
+        ) : (
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary2} colors={[colors.primary2]} />
+          }
+        >
+          {showSkeleton ? (
+            <GoalsSkeleton />
+          ) : error ? (
+            // ── Error state (glass card, replaces charts) ──
+            <>
+              {netWorth !== 0 && (
+                <View style={[glassEffects.glassFloating, styles.heroCard]}>
+                  <Text style={styles.heroLabel}>Combined Net Worth</Text>
+                  <Text style={styles.heroAmount}>{mask(balanceVisible, formatCurrency(netWorth))}</Text>
+                </View>
+              )}
+              <View style={[glassEffects.glass, styles.card, styles.errorCard]}>
+                <Ionicons name="alert-circle-outline" size={28} color={colors.error} />
+                <Text style={styles.errorTitle}>Couldn't load your finances</Text>
+                <TouchableOpacity onPress={() => loadData()} accessibilityRole="button" hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                  <Text style={styles.retryText}>Retry</Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          ) : isEmpty ? (
+            // ── Empty state (onboarding card + CTA) ──
+            <View style={[glassEffects.glass, styles.card, styles.emptyCard]}>
+              <Ionicons name="wallet-outline" size={32} color={colors.textDark} />
+              <Text style={styles.emptyTitle}>Let's see your net worth</Text>
+              <Text style={styles.emptySubcopy}>Link an account or add a property to build the full picture.</Text>
+              <TouchableOpacity
+                onPress={() => router.push('/link-account' as any)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Link an account"
+                style={styles.emptyCtaWrap}
+              >
+                <LinearGradient colors={[colors.primary, colors.primary2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.emptyCta}>
+                  <Text style={styles.emptyCtaText}>Link an account</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              {overviewBlock}
+              {listsBlock}
             </>
           )}
         </ScrollView>
+        )}
       </SafeAreaView>
 
       {fab}

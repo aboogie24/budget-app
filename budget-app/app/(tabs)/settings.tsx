@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { readingColumn } from '@/utils/wideLayout';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -500,6 +501,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
+    ...readingColumn,
   },
   header: {
     flexDirection: 'row',

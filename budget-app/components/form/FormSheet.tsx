@@ -9,7 +9,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography, themed } from '@/utils/design-system';
@@ -34,6 +34,8 @@ type Props = {
  */
 export function FormSheet({ visible, title, onClose, children, footer, maxHeightPct = 0.85 }: Props) {
   const insets = useSafeAreaInsets();
+  // Read on every render so the sheet follows the window (rotation, a folding screen, split view).
+  const { height: windowHeight } = useWindowDimensions();
   const bottomPad = Math.max(insets.bottom, spacing.sm) + spacing.sm;
 
   const handleClose = () => {
@@ -53,7 +55,7 @@ export function FormSheet({ visible, title, onClose, children, footer, maxHeight
             style={[
               styles.sheet,
               {
-                maxHeight: Dimensions.get('window').height * maxHeightPct,
+                maxHeight: windowHeight * maxHeightPct,
                 paddingBottom: footer ? spacing.sm : bottomPad,
               },
             ]}

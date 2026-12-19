@@ -31,7 +31,7 @@ export function useCoupleFlowDashboard() {
   } = cf;
 
   const {
-    router, budgetsData, userName, drawerOpen, setDrawerOpen, frameworkLevel, userId,
+    router, budgetsData, userName, frameworkLevel, userId,
     householdMembers, invitePending, attention, netWorthHistory, scope, statusResp,
     statusErrored, loading, loadedOnce, refreshing, loadDashboard, onRefresh, isCouple,
     hhChip, effectiveScope, onScopeChange, transactions,
@@ -110,29 +110,13 @@ export function useCoupleFlowDashboard() {
   const showSkeleton = loading && !loadedOnce;
   const hasTrajectory = frameworkLevel != null || netWorthHistory.length >= 2 || netWorth !== 0;
 
-  const drawerItems = (
-    [
-      ['dashboard', 'grid-outline', 'Dashboard', '/(tabs)/dashboard'],
-      ['budgets', 'pie-chart-outline', 'Budgets', '/(tabs)/budget'],
-      ['transactions', 'swap-horizontal-outline', 'Transactions', '/transaction/list'],
-      ['bills', 'receipt-outline', 'Bills', '/bills'],
-      ['debts', 'card-outline', 'Debts', '/debts'],
-      ['savings', 'trending-up-outline', 'Savings', '/savings'],
-      ['priorities', 'star-outline', 'Priorities', '/priorities'],
-      ['investments', 'briefcase-outline', 'Investments', '/investments'],
-      ['properties', 'home-outline', 'Properties', '/properties'],
-      ['activity', 'time-outline', 'Activity Feed', '/activity-feed'],
-      ['accounts', 'link-outline', 'Linked Accounts', '/linked-accounts'],
-    ] as const
-  ).map(([id, icon, label, href]) => ({ id, icon, label, onPress: () => router.push(href as any) }));
-
   return {
-    router, budgetsData, userName, drawerOpen, setDrawerOpen, userId, householdMembers,
+    router, budgetsData, userName, userId, householdMembers,
     invitePending, attention, loading, loadedOnce, refreshing, loadDashboard, onRefresh,
     isCouple, hhChip, scope, onScopeChange, statusErrored, isEmpty, headlineStatus, headlineText,
     heroCashFlow, heroIn, heroOut, recentTx, resolvePartner, greeting, dayLabels, todayIndex,
-    netWorthDeltaPercent, showSkeleton, hasTrajectory, drawerItems, thisWeekTotal, weeklyBudget,
+    netWorthDeltaPercent, showSkeleton, hasTrajectory, thisWeekTotal, weeklyBudget,
     dailyTotals, budgetPercentUsed, savingsCurrent, savingsTarget, savingsPercent, billsPaid,
-    billsTotal, netWorth, frameworkLevel, netWorthHistory,
+    billsTotal, netWorth, frameworkLevel, netWorthHistory, scopedTx,
   };
 }

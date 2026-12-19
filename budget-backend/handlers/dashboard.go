@@ -180,6 +180,9 @@ func GetAttention(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// ── Rule 4: unverified transactions ──────────────────────────────────────
+	// Only categories the app guessed (a rule or the AI set match_confidence) need a
+	// second look. An entry typed in by hand has no match_confidence: the person chose
+	// its category themselves, so asking them to review it is noise.
 	var unverifiedCount int
 	_ = dbClient.QueryRow(`
 		SELECT COUNT(*)
@@ -187,7 +190,8 @@ func GetAttention(w http.ResponseWriter, r *http.Request) {
 		WHERE user_id = $1
 		  AND type IN ('income','expense')
 		  AND COALESCE(user_verified, false) = false
-		  AND COALESCE(match_confidence, '') != 'exact'
+		  AND match_confidence IS NOT NULL
+		  AND match_confidence != 'exact'
 		  AND category_id IS NOT NULL
 	`, userID).Scan(&unverifiedCount)
 	if unverifiedCount >= 5 {

@@ -45,7 +45,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-build-properties',
       {
         ios: {
-    appleTeamId: 'X7735PS4KS', deploymentTarget: '16.4' },
+          appleTeamId: 'X7735PS4KS',
+          deploymentTarget: '16.4',
+          // iOS 27 stops an app at launch unless it uses the scene life cycle. Mirrored by hand in
+          // ios/budgetapp/AppDelegate.swift and Info.plist, because ios/ is checked in.
+          enableSceneSupport: true,
+        },
       },
     ],
     'expo-font',
