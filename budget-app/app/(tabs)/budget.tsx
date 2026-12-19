@@ -804,6 +804,7 @@ const AddCategoryModal = ({
             </View>
 
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingBottom: spacing.lg }}
               showsVerticalScrollIndicator={false}
             >

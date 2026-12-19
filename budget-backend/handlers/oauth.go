@@ -160,7 +160,7 @@ func findOrCreateOAuthUser(email, name, provider, providerID string) (*oauthUser
 
 	err = conn.QueryRow(
 		`SELECT id, COALESCE(full_name,''), COALESCE(onboarding_complete, FALSE)
-		 FROM users WHERE email = $1`, email,
+		 FROM users WHERE LOWER(email) = $1`, normalizeEmail(email),
 	).Scan(&userID, &fullName, &onboardingComplete)
 
 	if err == sql.ErrNoRows {

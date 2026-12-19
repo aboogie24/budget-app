@@ -251,6 +251,7 @@ export default function EditBudget() {
         <SafeAreaView style={{ flex: 1 }}>
           {Header}
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
@@ -464,6 +465,7 @@ export default function EditBudget() {
                     accessibilityRole="radiogroup"
                   >
                     <ScrollView
+                      keyboardShouldPersistTaps="handled"
                       style={{ maxHeight: 44 * 5 }}
                       nestedScrollEnabled
                       showsVerticalScrollIndicator={false}

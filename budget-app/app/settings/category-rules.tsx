@@ -446,6 +446,7 @@ export default function CategoryRulesScreen() {
         </View>
 
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           refreshControl={

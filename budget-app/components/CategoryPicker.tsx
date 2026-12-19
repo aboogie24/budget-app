@@ -287,6 +287,7 @@ export default function CategoryPicker({
           </View>
         ) : (
           <FlatList
+            keyboardShouldPersistTaps="handled"
             data={filteredCategories}
             keyExtractor={(item) => item.id}
             renderItem={renderParent}
