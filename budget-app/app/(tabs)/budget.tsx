@@ -1,6 +1,7 @@
 import WebBudgets from '@/components/web/WebBudgets';
 import { useIsWideWeb } from '@/utils/webLayout';
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import { budgetSaveErrorMessage, parseBudgetAmount } from '@/utils/budgetAmount';
 import {
   View,
   Text,
@@ -322,9 +323,12 @@ const CategoryBudgetRow = ({
   };
 
   const handleSubmit = () => {
-    const val = parseFloat(editValue);
-    if (!isNaN(val) && val >= 0) {
+    const val = parseBudgetAmount(editValue);
+    if (val != null) {
       onSetBudget(category.id, category.budget_id, val);
+    } else if (editValue.trim() !== '') {
+      // Zero, a negative or something that is not a number: the server would refuse it, so say why here.
+      Alert.alert('Enter an amount', 'A budget needs an amount above zero, like 250.');
     }
     setEditing(false);
     Keyboard.dismiss();
@@ -1406,7 +1410,7 @@ function BudgetScreenPhone() {
         loadData();
       } catch (e) {
         console.error('Failed to set budget:', e);
-        Alert.alert('Error', 'Failed to save budget. Please try again.');
+        Alert.alert('Budget not saved', budgetSaveErrorMessage(e));
       }
     },
     [userId, type, loadData]
@@ -1429,12 +1433,13 @@ function BudgetScreenPhone() {
         const created = await api.post<CategoryFromAPI>('/auth/categories', catPayload);
 
         // If a budget amount was provided, also create the budget
-        if (data.budget && parseFloat(data.budget) > 0 && created) {
+        const amount = parseBudgetAmount(data.budget);
+        if (amount != null && created) {
           await api.post('/auth/budgets', {
             id: uuidv4(),
             user_id: userId,
             name: data.name,
-            amount: parseFloat(data.budget),
+            amount,
             type,
             category_id: created.id || catPayload.id,
             frequency: 'monthly',
