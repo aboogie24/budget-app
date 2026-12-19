@@ -23,7 +23,6 @@ export function useCoupleFlowDashboardBase() {
   const [propertyTotal, setPropertyTotal] = useState(0);
   const [userName, setUserName] = useState<string | null>(null);
   const [householdSummary, setHouseholdSummary] = useState<HouseholdSummary | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [frameworkLevel, setFrameworkLevel] = useState<FrameworkLevel | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [householdMembers, setHouseholdMembers] = useState<Member[]>([]);
@@ -96,7 +95,7 @@ export function useCoupleFlowDashboardBase() {
   return {
     router, transactions, budgetsData, debtSummary, savingsSummary, billsData,
     investmentTotal, cashTotal, propertyTotal, userName, householdSummary,
-    drawerOpen, setDrawerOpen, frameworkLevel, userId, householdMembers, invitePending,
+    frameworkLevel, userId, householdMembers, invitePending,
     attention, netWorthHistory, scope, statusResp, statusErrored, loading, loadedOnce,
     refreshing, monthStart, monthEnd, loadDashboard, onRefresh, isCouple, hhChip,
     effectiveScope, onScopeChange,

@@ -35,6 +35,7 @@ import {
   gradients,
   onPrimary,
 } from '@/utils/design-system';
+import { narrowColumn } from '@/utils/wideLayout';
 
 const GOOGLE_CLIENT_IDS = {
   iosClientId: Constants.expoConfig?.extra?.GOOGLE_IOS_CLIENT_ID ?? '',
@@ -551,6 +552,8 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
+    // A phone-width column, centred, on a wide screen (an unfolded iPhone Duo, an iPad).
+    ...narrowColumn,
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.xl,

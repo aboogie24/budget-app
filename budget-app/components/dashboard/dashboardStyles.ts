@@ -10,12 +10,13 @@ export const dashboardStyles = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingBottom: spacing.md,
   },
-  drawerBtn: {
-    width: 40,
-    height: 40,
+  activityBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: -spacing.sm,
+    backgroundColor: 'rgba(192,132,252,0.15)',
   },
   greetingWrap: {
     flex: 1,
@@ -53,6 +54,18 @@ export const dashboardStyles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: 120,
+  },
+  // A wide screen with nothing to split yet (loading, or a new account): one centred column.
+  scrollWide: {
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  // One pane of the two-pane layout. The divider supplies the space between the panes.
+  paneScroll: {
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
     paddingBottom: 120,
   },

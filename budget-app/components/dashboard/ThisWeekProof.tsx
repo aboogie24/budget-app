@@ -166,12 +166,12 @@ export function ThisWeekProof({
             {/* ── Mini-row: Budget / Savings / Bills ── */}
             <View style={styles.miniRow}>
               <MiniColumn
-                label="Budget"
+                label="Month budget"
                 value={`${Math.round(budgetPercentUsed)}% used`}
                 barPercent={budgetPercentUsed}
                 barColor={budgetPercentUsed >= 100 ? colors.error : colors.primary}
                 onPress={onBudgetPress}
-                a11y={`Budget ${Math.round(budgetPercentUsed)} percent used.`}
+                a11y={`This month's budget ${Math.round(budgetPercentUsed)} percent used.`}
               />
               <MiniColumn
                 label="Savings"

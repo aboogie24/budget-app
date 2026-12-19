@@ -15,6 +15,8 @@ import { api } from '@/utils/apiClient';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
 import { colors, spacing, radius, typography, glassEffects } from '@/utils/design-system';
+import { SplitPanes } from '@/components/layout/SplitPanes';
+import { useIsWidePhone } from '@/utils/wideLayout';
 
 // ── Types ──
 
@@ -218,6 +220,7 @@ export default function CalendarScreen() {
   const [month, setMonth] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
   const [selected, setSelected] = useState(today);
   const [expanded, setExpanded] = useState(false);
+  const wide = useIsWidePhone();
 
   // ── Data loading ──
 
@@ -409,38 +412,13 @@ export default function CalendarScreen() {
 
   // ── Render ──
 
-  return (
-    <GradientBackground variant="bgDarkPurple" style={{ flex: 1 }}>
-      <SafeAreaView style={{ flex: 1 }}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Calendar</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            {loading && loadedOnce && <ActivityIndicator color={colors.primary2} size="small" />}
-            {selected !== today && (
-              <TouchableOpacity style={styles.todayBtn} onPress={goToday}>
-                <Text style={styles.todayBtnText}>Today</Text>
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity style={styles.iconBtn} onPress={toggleExpand}>
-              <Ionicons name={expanded ? 'contract-outline' : 'expand-outline'} size={16} color={colors.primary2} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-
-          {showSkeleton ? (
-            <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
-              <Skeleton height={120} borderRadius={radius.xl} />
-              <Skeleton height={92} borderRadius={radius.lg} />
-              <Skeleton height={64} borderRadius={radius.md} />
-              <Skeleton height={64} borderRadius={radius.md} />
-            </View>
-          ) : (
-          <>
+  // On a wide screen the month and its totals sit on the left and the picked day on the right,
+  // so the month grid is always open there.
+  const showMonth = expanded || wide;
+  const calendarBlock = (
+    <>
           {/* ── Calendar (week strip / month grid) ── */}
-          {expanded ? (
+          {showMonth ? (
             <View style={styles.card}>
               <View style={styles.monthNav}>
                 <TouchableOpacity onPress={() => shiftMonth(-1)} hitSlop={{ top: 8, bottom: 8, left: 12, right: 12 }}>
@@ -547,6 +525,10 @@ export default function CalendarScreen() {
             </View>
           )}
 
+    </>
+  );
+  const summaryBlock = (
+    <>
           {/* ── Summary header: Spent so far / Still due / Income ── */}
           <View style={styles.summaryCard}>
             <View style={styles.summaryRow}>
@@ -576,6 +558,10 @@ export default function CalendarScreen() {
             </View>
           </View>
 
+    </>
+  );
+  const dayBlock = (
+    <>
           {/* ── Day detail ── */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{dateLabel(selected)}</Text>
@@ -643,9 +629,65 @@ export default function CalendarScreen() {
               </TouchableOpacity>
             </View>
           )}
+    </>
+  );
+
+
+  return (
+    <GradientBackground variant="bgDarkPurple" style={{ flex: 1 }}>
+      <SafeAreaView style={{ flex: 1 }}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Calendar</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            {loading && loadedOnce && <ActivityIndicator color={colors.primary2} size="small" />}
+            {selected !== today && (
+              <TouchableOpacity style={styles.todayBtn} onPress={goToday}>
+                <Text style={styles.todayBtnText}>Today</Text>
+              </TouchableOpacity>
+            )}
+            {!wide && (
+              <TouchableOpacity style={styles.iconBtn} onPress={toggleExpand}>
+                <Ionicons name={expanded ? 'contract-outline' : 'expand-outline'} size={16} color={colors.primary2} />
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+
+        {wide && !showSkeleton ? (
+          <SplitPanes
+            name="calendar"
+            left={
+              <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+                {calendarBlock}
+                {summaryBlock}
+              </ScrollView>
+            }
+            right={
+              <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+                {dayBlock}
+              </ScrollView>
+            }
+          />
+        ) : (
+        <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+
+          {showSkeleton ? (
+            <View style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}>
+              <Skeleton height={120} borderRadius={radius.xl} />
+              <Skeleton height={92} borderRadius={radius.lg} />
+              <Skeleton height={64} borderRadius={radius.md} />
+              <Skeleton height={64} borderRadius={radius.md} />
+            </View>
+          ) : (
+          <>
+          {calendarBlock}
+          {summaryBlock}
+          {dayBlock}
           </>
           )}
         </ScrollView>
+        )}
       </SafeAreaView>
     </GradientBackground>
   );

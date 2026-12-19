@@ -13,6 +13,7 @@ import {
   onPrimary,
 } from '@/utils/design-system';
 import { Skeleton } from '@/components/Skeleton';
+import { type LeftToSpend, leftToSpendCaption } from '@/utils/homeGlance';
 
 export type HeadlineStatus = 'good' | 'watch' | 'alert' | 'setup';
 
@@ -35,6 +36,12 @@ type Props = {
   moneyIn?: number;
   moneyOut?: number;
   period?: string;
+  /**
+   * What is left of this week's budget. When given, it is the headline number, since it answers
+   * "can I spend on this?", and cash flow moves to the small line under it. Without a weekly
+   * budget it is null and cash flow stays the headline.
+   */
+  leftToSpend?: LeftToSpend | null;
   /** Loading state — floating skeleton. */
   loading?: boolean;
   /** Status endpoint errored. Renders neutral (non-floating) but still shows the number. */
@@ -56,6 +63,7 @@ export function StatusHeadlineCard({
   moneyIn,
   moneyOut,
   period = 'this month',
+  leftToSpend,
   loading,
   errored,
   onRetry,
@@ -107,11 +115,13 @@ export function StatusHeadlineCard({
   const isSetup = status === 'setup';
   const heroColor = getValueColor(cashFlow);
   const sign = cashFlow >= 0 ? '+' : '−';
-  const a11yLabel = `Status: ${visual.word}. ${headline}. ${
-    isSetup
-      ? ''
-      : `Cash flow ${period}, ${cashFlow >= 0 ? 'positive' : 'negative'} ${money(cashFlow)}.`
-  }`;
+  const week = isSetup ? null : leftToSpend ?? null;
+  const weekOver = !!week && week.over > 0;
+  const cashFlowSpoken = `Cash flow ${period}, ${cashFlow >= 0 ? 'positive' : 'negative'} ${money(cashFlow)}.`;
+  const weekSpoken = week
+    ? `${weekOver ? `${money(week.over)} over this week's budget` : `${money(week.left)} left this week`}. ${leftToSpendCaption(week, money)}. `
+    : '';
+  const a11yLabel = `Status: ${visual.word}. ${headline}. ${isSetup ? '' : weekSpoken + cashFlowSpoken}`;
 
   return (
     <View
@@ -133,7 +143,7 @@ export function StatusHeadlineCard({
         </View>
         {/* forward-compat period control — disabled-styled for v1 */}
         <View style={styles.periodControl}>
-          <Text style={styles.periodText}>{period}</Text>
+          <Text style={styles.periodText}>{week ? 'this week' : period}</Text>
           <Ionicons name="chevron-down" size={12} color={colors.textDark} />
         </View>
       </View>
@@ -154,6 +164,27 @@ export function StatusHeadlineCard({
             <Text style={styles.ctaText}>Link an account</Text>
           </LinearGradient>
         </TouchableOpacity>
+      ) : week ? (
+        <View style={styles.heroBlock}>
+          <Text style={[styles.hero, { color: weekOver ? colors.error : colors.text }]} testID="headline-left-to-spend">
+            {weekOver ? `${money(week.over)} over this week` : `${money(week.left)} left this week`}
+          </Text>
+          <Text style={styles.heroCaption}>{leftToSpendCaption(week, money)}</Text>
+          <View style={styles.weekTrack}>
+            <View
+              style={[
+                styles.weekFill,
+                { width: `${Math.round(week.usedShare * 100)}%`, backgroundColor: weekOver ? colors.error : visual.color },
+              ]}
+            />
+          </View>
+          <Text style={styles.monthLine}>
+            This month:{' '}
+            {moneyIn != null && moneyOut != null
+              ? `${money(moneyIn)} in − ${money(moneyOut)} out`
+              : `${sign}${money(cashFlow)} cash flow`}
+          </Text>
+        </View>
       ) : (
         <View style={styles.heroBlock}>
           <Text style={[styles.hero, { color: heroColor }]}>
@@ -226,6 +257,22 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textMuted,
     marginTop: spacing.xs,
+  },
+  weekTrack: {
+    height: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.borderGlass,
+    marginTop: spacing.md,
+    overflow: 'hidden',
+  },
+  weekFill: {
+    height: '100%',
+    borderRadius: radius.full,
+  },
+  monthLine: {
+    ...typography.caption,
+    color: colors.textMuted,
+    marginTop: spacing.md,
   },
   ctaWrap: {
     marginTop: spacing.xl,

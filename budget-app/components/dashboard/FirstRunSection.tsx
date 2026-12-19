@@ -11,7 +11,17 @@ export function HouseholdChip({ label }: { label: string }) {
   );
 }
 
-export function StarterBudgetCards({ budgets }: { budgets: any[] }) {
+type StarterBudgetCardsProps = {
+  budgets: any[];
+  /** When given, tapping a budget calls this instead of opening the Budget tab (the wide layout shows its detail alongside). */
+  onSelect?: (budget: any) => void;
+  /** The budget whose detail is showing, if any. */
+  selectedId?: string | null;
+  /** What has been spent from a budget this month. Without it the budget's own `spent` field is used. */
+  spentFor?: (budget: any) => number;
+};
+
+export function StarterBudgetCards({ budgets, onSelect, selectedId, spentFor }: StarterBudgetCardsProps) {
   const router = useRouter();
   if (!budgets?.length) return null;
   return (
@@ -19,23 +29,29 @@ export function StarterBudgetCards({ budgets }: { budgets: any[] }) {
       <Text style={styles.budgetCardsTitle}>Your budgets</Text>
       {budgets.slice(0, 6).map((b: any) => {
         const amount = Number(b.amount || 0);
-        const spent = Number(b.spent || b.spent_amount || 0);
-        const remaining = Math.max(0, amount - spent);
-        const pct = amount > 0 ? Math.min(100, Math.round((remaining / amount) * 100)) : 100;
+        const spent = spentFor ? spentFor(b) : Number(b.spent || b.spent_amount || 0);
+        const over = spent > amount;
+        const remaining = Math.abs(amount - spent);
+        // The bar fills as money is spent, so a full bar means the budget is used up.
+        const pct = amount > 0 ? Math.min(100, Math.round((spent / amount) * 100)) : 0;
         return (
           <TouchableOpacity
             key={b.id || b.name}
-            style={styles.budgetCard}
-            onPress={() => router.push('/(tabs)/budget' as any)}
+            style={[styles.budgetCard, selectedId != null && String(selectedId) === String(b.id) && styles.budgetCardSelected]}
+            onPress={() => (onSelect ? onSelect(b) : router.push('/(tabs)/budget' as any))}
             accessibilityRole="button"
-            accessibilityLabel={`${b.name} ${remaining} remaining`}
+            accessibilityState={onSelect ? { selected: String(selectedId) === String(b.id) } : undefined}
+            accessibilityLabel={`${b.name}, $${Math.round(remaining).toLocaleString()} ${over ? 'over' : 'left'} of $${amount.toLocaleString()}`}
           >
             <View style={styles.budgetCardRow}>
               <Text style={styles.budgetCardName} numberOfLines={1}>{b.name}</Text>
-              <Text style={styles.budgetCardAmt}>${remaining.toLocaleString()}</Text>
+              <Text style={[styles.budgetCardAmt, over && { color: colors.error }]}>
+                ${Math.round(remaining).toLocaleString()} {over ? 'over' : 'left'}
+                <Text style={styles.budgetCardOf}> of ${amount.toLocaleString()}</Text>
+              </Text>
             </View>
             <View style={styles.budgetBarTrack}>
-              <View style={[styles.budgetBarFill, { width: `${pct}%` }]} />
+              <View style={[styles.budgetBarFill, { width: `${pct}%` }, over && { backgroundColor: colors.error }]} />
             </View>
           </TouchableOpacity>
         );
@@ -76,6 +92,14 @@ const styles = StyleSheet.create({
   hhChipText: { ...typography.caption, color: colors.textMuted },
   budgetCards: { marginTop: spacing.lg, gap: spacing.sm },
   budgetCardsTitle: { ...typography.smallBold, color: colors.textMuted, marginBottom: spacing.xs },
+  budgetCardOf: {
+    color: colors.textMuted,
+    fontWeight: '400',
+  },
+  budgetCardSelected: {
+    borderColor: themed('#c084fc'),
+    borderWidth: 2,
+  },
   budgetCard: {
     backgroundColor: themed('rgba(255,255,255,0.06)'),
     borderWidth: 1,

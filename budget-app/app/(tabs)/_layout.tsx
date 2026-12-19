@@ -4,12 +4,21 @@ import { colors, isPaper, themed, themedBorder } from '@/utils/design-system';
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsWideWeb } from '@/utils/webLayout';
+import { Platform, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SideStripNav } from '@/components/layout/SideStripNav';
+import { usesSideStripNav } from '@/utils/wideLayout';
 
 export default function TabLayout() {
   // In a wide browser window the sidebar (WebShell) is the navigation, so the tab bar is hidden.
   const wideWeb = useIsWideWeb();
+  // On an unfolded iPhone Duo the tabs move into the strip beside the screen, under the clock.
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const sideStrip = usesSideStripNav(Platform.OS, width, insets.right);
   return (
     <Tabs
+      tabBar={sideStrip ? (props) => <SideStripNav {...props} /> : undefined}
       screenOptions={{
         headerShown: false,
         tabBarStyle: wideWeb ? { display: 'none' } : {

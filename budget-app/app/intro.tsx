@@ -10,6 +10,7 @@ import { isAppleSignInAvailable, signInWithApple } from '@/utils/appleSignIn';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { colors, spacing, typography, radius } from '@/utils/design-system';
+import { narrowColumn } from '@/utils/wideLayout';
 import { api } from '@/utils/apiClient';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
 import GradientBackground from '@/components/GradientBackground';
@@ -281,6 +282,8 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    // A phone-width column, centred, on a wide screen (an unfolded iPhone Duo, an iPad).
+    ...narrowColumn,
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.xxl,
     paddingBottom: spacing.xxl,

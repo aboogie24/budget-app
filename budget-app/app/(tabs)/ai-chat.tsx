@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { readingColumn } from '@/utils/wideLayout';
 import {
   View,
   Text,
@@ -776,6 +777,7 @@ export default function AIChatScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    ...readingColumn,
   },
   chatContainer: {
     flex: 1,
