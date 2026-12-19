@@ -305,8 +305,9 @@ func TestCheckBudgetThresholds_ReturnsOverThresholdBudgets(t *testing.T) {
 			WillReturnRows(sqlmock.NewRows([]string{"name", "amount"}).
 				AddRow("Groceries", 500.0))
 
-		// Get spending for budget (budget_id + start_date + end_date)
-		mock.ExpectQuery(`SELECT COALESCE`).
+		// Spending for the budget: tagged, by category (or its parent), or by name for a starter budget
+		mock.ExpectQuery(`t.budget_id = b.id(?s).*b.category_id IN \(c.id, c.parent_id\)(?s).*LOWER\(TRIM\(b.name\)\)`).
+			WithArgs("b1", sqlmock.AnyArg(), sqlmock.AnyArg()).
 			WillReturnRows(sqlmock.NewRows([]string{"amount"}).
 				AddRow(450.0))
 	})
@@ -325,10 +326,13 @@ func TestCheckBudgetThresholds_ReturnsOverThresholdBudgets(t *testing.T) {
 		t.Fatalf("decode response: %v", err)
 	}
 
-	if alerts, ok := result["alerts"]; !ok {
-		t.Fatalf("expected alerts key in response")
-	} else if len(alerts.([]interface{})) == 0 {
-		t.Fatalf("expected at least 1 alert")
+	alerts, ok := result["alerts"].([]interface{})
+	if !ok || len(alerts) == 0 {
+		t.Fatalf("expected at least 1 alert, got %v", result["alerts"])
+	}
+	first := alerts[0].(map[string]interface{})
+	if first["spent_amount"] != 450.0 || first["percent_used"] != 90.0 || first["over_threshold"] != true {
+		t.Errorf("expected 450 spent, 90%% used, over threshold; got %v", first)
 	}
 }
 

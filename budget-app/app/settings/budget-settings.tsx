@@ -20,6 +20,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '@/utils/apiClient';
 import { getCurrentUser } from '@/utils/storage';
+import { budgetSaveErrorMessage } from '@/utils/budgetAmount';
+import { placeBudgets } from '@/utils/budgetRows';
 import { BackButton } from '@/components/BackButton';
 import GradientBackground from '@/components/GradientBackground';
 import { Skeleton } from '@/components/Skeleton';
@@ -51,6 +53,8 @@ type BudgetGroup = {
   id: string;
   name: string;
   type: 'income' | 'expense';
+  amount?: number;
+  category_id?: string | null;
 };
 
 // Per-category / swatch accent colors are a sanctioned per-item-color exception
@@ -239,6 +243,8 @@ function CategoryRow({
           <View style={styles.fieldRow}>
             <Text style={styles.fieldLabel}>Monthly limit</Text>
             <TextInput
+              // Remounts when the saved amount changes, so the field never shows a stale figure.
+              key={String(cat.limit_amount || 0)}
               style={styles.fieldInput}
               keyboardType="numeric"
               placeholderTextColor={colors.textDark}
@@ -348,32 +354,78 @@ export default function BudgetSettingsScreen() {
       ok = false;
     }
 
+    await loadBudgets(user.id);
+
+    setLoadError(!ok);
+    setLoading(false);
+  };
+
+  const loadBudgets = async (userId: string) => {
     const now = new Date();
-    const month = now.getMonth() + 1;
-    const year = now.getFullYear();
     try {
-      const budgetData = await api.get(`/auth/budgets/user/${user.id}`, { month, year });
+      const budgetData = await api.get(`/auth/budgets/user/${userId}`, {
+        month: now.getMonth() + 1,
+        year: now.getFullYear(),
+      });
       setBudgets(Array.isArray(budgetData) ? budgetData : []);
     } catch (e) {
       console.error('Failed to load budgets:', e);
     }
-
-    setLoadError(!ok);
-    setLoading(false);
   };
 
   useEffect(() => {
     load();
   }, []);
 
-  const filtered = categories.filter((c) => c.type === type);
   const budgetOptions = budgets.filter((b) => b.type === type);
-  const totalMonthlyBudget = filtered.reduce((sum, c) => sum + (c.limit_amount || 0), 0);
+  // A category's monthly limit IS its budget: the same one the Budget page and Home show. It used
+  // to be a separate number saved on the category that nothing else read, so the screens disagreed.
+  const budgetByCategoryId = placeBudgets(budgets, categories).byCategoryId;
+  const filtered = categories
+    .filter((c) => c.type === type)
+    .map((c) => ({ ...c, limit_amount: Number(budgetByCategoryId[c.id]?.amount) || 0 }));
+  // Every budget of this kind, so the total is the Budget page's total.
+  const totalMonthlyBudget = budgetOptions.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
+
+  const saveLimit = async (cat: Category, amount: number) => {
+    if (!auth?.id) {
+      Alert.alert('Session', 'Please log in again.');
+      return;
+    }
+    if (!(amount > 0)) {
+      Alert.alert('Enter an amount', 'A budget needs an amount above zero, like 250.');
+      return;
+    }
+    const existing = budgetByCategoryId[cat.id];
+    try {
+      if (existing) {
+        await api.patch(`/auth/budgets/${existing.id}/amount`, { user_id: auth.id, amount });
+      } else {
+        await api.post('/auth/budgets', {
+          id: uuidv4(),
+          user_id: auth.id,
+          name: cat.name,
+          amount,
+          type: cat.type,
+          category_id: cat.id,
+          frequency: 'monthly',
+        });
+      }
+    } catch (e) {
+      console.error('Failed to save limit:', e);
+      Alert.alert('Budget not saved', budgetSaveErrorMessage(e));
+    }
+    await loadBudgets(auth.id);
+  };
   const rolloverCount = filtered.filter((c) => c.rollover_enabled).length;
 
   const updateCategory = async (cat: Category, updates: Partial<Category>) => {
     if (!auth?.id) {
       Alert.alert('Session', 'Please log in again.');
+      return;
+    }
+    if (updates.limit_amount !== undefined) {
+      await saveLimit(cat, updates.limit_amount);
       return;
     }
     // Optimistic
@@ -383,7 +435,6 @@ export default function BudgetSettingsScreen() {
       const saved = {
         name: updates.name ?? cat.name,
         color: updates.color ?? cat.color,
-        limit_amount: updates.limit_amount ?? cat.limit_amount ?? 0,
         rollover_enabled: updates.rollover_enabled ?? cat.rollover_enabled ?? false,
         budget_id: updates.budget_id ?? cat.budget_id ?? null,
       };
@@ -429,13 +480,14 @@ export default function BudgetSettingsScreen() {
         type,
         user_id: auth.id,
         color: newColor,
-        limit_amount: newLimit ? parseFloat(newLimit) : 0,
         rollover_enabled: newRollover,
         budget_id: newBudgetId || null,
         // TODO wire share flag — sharePartner has no backend payload yet.
       };
       const created: any = await api.post(`/auth/categories`, payload);
       setCategories((prev) => [...prev, created]);
+      const limit = parseFloat(newLimit);
+      if (limit > 0) await saveLimit({ ...payload, id: created?.id || payload.id }, limit);
       setSheetOpen(false);
       resetForm();
     } catch (e) {

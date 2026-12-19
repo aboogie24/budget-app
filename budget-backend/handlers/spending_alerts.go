@@ -16,6 +16,54 @@ var spendingAlertsDBFactory = func() (db.DBTX, error) {
 	return db.New()
 }
 
+// budgetSpentQuery adds up what has been spent from one budget ($1) between two dates ($2, $3).
+//
+// It is the one rule for which spending belongs to a budget, shared by the alerts screen and the
+// daily alert notification. They used to disagree with each other and with the Budget page: one
+// counted only transactions tagged with the budget (almost none are), the other only the budget's
+// linked category list, so an alert stayed at $0 however much was spent.
+//
+// A transaction counts when any of these holds:
+//   - it is tagged with the budget;
+//   - its category, or that category's parent, is the budget's category or in its category list;
+//   - the budget has no category at all (a starter budget from onboarding) and is named after the
+//     transaction's category or its parent.
+//
+// Only the budget owner's or their household's expenses count (a built-in category is shared by
+// every household), and bill payments are left out, as on the Budget page.
+const budgetSpentQuery = `
+	SELECT COALESCE(SUM(t.amount), 0)
+	FROM budgets b
+	JOIN transactions t ON t.type = 'expense'
+		AND t.date >= $2 AND t.date < $3
+		AND COALESCE(t.source, '') != 'bill'
+		AND (t.user_id = b.user_id
+		     OR (b.household_id IS NOT NULL AND t.household_id = b.household_id))
+	LEFT JOIN categories c ON c.id = t.category_id
+	LEFT JOIN categories p ON p.id = c.parent_id
+	WHERE b.id::text = $1
+	  AND t.id NOT IN (SELECT transaction_id FROM bill_payments WHERE transaction_id IS NOT NULL)
+	  AND (
+		t.budget_id = b.id
+		OR (b.category_id IS NOT NULL AND b.category_id IN (c.id, c.parent_id))
+		OR EXISTS (
+			SELECT 1 FROM budget_categories bc
+			WHERE bc.budget_id = b.id AND bc.category_id IN (c.id, c.parent_id))
+		OR (b.category_id IS NULL
+			AND NOT EXISTS (SELECT 1 FROM budget_categories bc WHERE bc.budget_id = b.id)
+			AND LOWER(TRIM(b.name)) IN (LOWER(TRIM(c.name)), LOWER(TRIM(p.name))))
+	  )
+`
+
+// budgetSpent returns what has been spent from a budget in [start, end).
+func budgetSpent(q interface {
+	QueryRow(query string, args ...interface{}) *sql.Row
+}, budgetID string, start, end time.Time) (float64, error) {
+	var spent float64
+	err := q.QueryRow(budgetSpentQuery, budgetID, start, end).Scan(&spent)
+	return spent, err
+}
+
 // GetSpendingAlerts returns all spending alert configurations for the household.
 // GET /auth/spending-alerts?user_id=UUID
 func GetSpendingAlerts(w http.ResponseWriter, r *http.Request) {
@@ -275,12 +323,7 @@ func CheckBudgetThresholds(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Calculate spending for this budget for the current month
-		var spent float64
-		err = client.QueryRow(`
-			SELECT COALESCE(SUM(amount), 0)
-			FROM transactions
-			WHERE budget_id = $1 AND type = 'expense' AND date >= $2 AND date < $3
-		`, alert.BudgetID, monthStart, monthEnd).Scan(&spent)
+		spent, err := budgetSpent(client, alert.BudgetID, monthStart, monthEnd)
 		if err != nil && err != sql.ErrNoRows {
 			log.Printf("CheckBudgetThresholds spending query error: %v", err)
 			continue
