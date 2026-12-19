@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { bankLinkErrorMessage } from '@/utils/bankLinkError';
 import {
   View,
   Text,
@@ -376,6 +377,7 @@ export default function LinkAccountScreen() {
   const [linking, setLinking] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadErrorMessage, setLoadErrorMessage] = useState('');
   const [userId, setUserId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -454,6 +456,7 @@ export default function LinkAccountScreen() {
     } catch (e: any) {
       console.error(e);
       setError(String(e));
+      setLoadErrorMessage(bankLinkErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -1237,7 +1240,7 @@ export default function LinkAccountScreen() {
               <Ionicons name="alert-circle-outline" size={32} color={colors.error} />
               <Text style={styles.errorTitle}>Couldn't start bank linking</Text>
               <Text style={styles.errorBody}>
-                Check your connection and try again.
+                {loadErrorMessage}
               </Text>
               <TouchableOpacity
                 style={styles.retryBtn}

@@ -4,6 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/utils/ThemeContext';
 import { componentDefaults } from '@/utils/theme';
 import GlassCard from './GlassCard';
+// The app's own palette: these cards sit on the app's background, which does not follow the
+// phone's light/dark setting, so the system theme's text colour can be dark on dark.
+import { colors } from '@/utils/design-system';
 
 interface EmptyStateProps {
   icon: string;
@@ -47,7 +50,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <Text
           style={[
             styles.title,
-            { color: themeValues.textPrimary },
+            { color: colors.text },
           ]}
         >
           {title}
@@ -56,7 +59,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <Text
           style={[
             styles.description,
-            { color: themeValues.textSecondary },
+            { color: colors.textMuted },
           ]}
         >
           {description}

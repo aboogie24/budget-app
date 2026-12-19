@@ -103,7 +103,13 @@ export default function CategoryPicker({
         const params: Record<string, string> = { user_id: userId };
         if (type) params.type = type;
         const data = await api.get<Category[]>(`/auth/categories/user/${userId}`, params);
-        setCategories(Array.isArray(data) ? data : []);
+        // The server sends every category whatever `type` asks for, so the filtering is done
+        // here: an expense must not be offered Salary. A category with no type is kept.
+        const ofType = (c: Category) => !type || !c.type || c.type.toLowerCase() === type;
+        const list = (Array.isArray(data) ? data : [])
+          .filter(ofType)
+          .map((c) => (c.subcategories ? { ...c, subcategories: c.subcategories.filter(ofType) } : c));
+        setCategories(list);
       } catch (e) {
         console.error('Failed to fetch categories:', e);
         setCategories([]);

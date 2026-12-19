@@ -4,6 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/utils/ThemeContext';
 import { componentDefaults } from '@/utils/theme';
 import GlassCard from './GlassCard';
+// The app's own palette: these cards sit on the app's background, which does not follow the
+// phone's light/dark setting, so the system theme's text colour can be dark on dark.
+import { colors } from '@/utils/design-system';
 
 interface ErrorStateProps {
   title: string;
@@ -49,7 +52,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         <Text
           style={[
             styles.title,
-            { color: themeValues.textPrimary },
+            { color: colors.text },
           ]}
         >
           {title}
@@ -58,7 +61,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         <Text
           style={[
             styles.message,
-            { color: themeValues.textSecondary },
+            { color: colors.textMuted },
           ]}
         >
           {message}
@@ -102,7 +105,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
               <Text
                 style={[
                   styles.dismissButtonText,
-                  { color: themeValues.textPrimary },
+                  { color: colors.text },
                 ]}
               >
                 {dismissLabel}

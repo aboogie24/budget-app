@@ -220,7 +220,8 @@ function BillTimeline({ bills }: { bills: BillWithMeta[] }) {
     <View style={styles.glassCard}>
       <View style={styles.timelineHeader}>
         <Text style={styles.timelineTitleText}>{monthName} TIMELINE</Text>
-        <Text style={styles.timelineToday}>Today: {ordinalSuffix(today)}</Text>
+        <Text style={styles.timelineToday}>Today: {today}
+          {ordinalSuffix(today)}</Text>
       </View>
 
       <View style={styles.timelineBarArea}>
@@ -331,7 +332,7 @@ function BillRow({
 
           <View style={styles.cardDetails}>
             <Text style={styles.detailText}>
-              {isPaid ? 'Paid' : 'Due'} {bill.due_day}
+              {isPaid ? 'Paid · due' : 'Due'} {bill.due_day}
               {ordinalSuffix(bill.due_day)}
             </Text>
             {bill.payee ? <Text style={styles.detailText}>{bill.payee}</Text> : null}

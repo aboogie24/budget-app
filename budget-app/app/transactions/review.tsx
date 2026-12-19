@@ -34,6 +34,8 @@ import {
   onPrimary,
 } from '@/utils/design-system';
 
+import { needsReview } from '@/utils/reviewQueue';
+
 type Transaction = {
   id: string;
   type: 'income' | 'expense';
@@ -211,9 +213,7 @@ export default function TransactionReviewScreen() {
     (t) => !params.category_id || t.category_id === params.category_id,
   );
 
-  const unverifiedTransactions = scopedTransactions.filter(
-    (t) => !t.user_verified && t.match_confidence !== 'exact',
-  );
+  const unverifiedTransactions = scopedTransactions.filter(needsReview);
 
   const totalInScope = scopedTransactions.length;
   const leftCount = unverifiedTransactions.length;
@@ -711,6 +711,7 @@ export default function TransactionReviewScreen() {
           }}
           onSelect={handleCategorySelect}
           userId={userId}
+          type={transactions.find((t) => t.id === editingTxId)?.type}
         />
       </SafeAreaView>
     </GradientBackground>

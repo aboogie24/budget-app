@@ -348,7 +348,9 @@ export default function EditTransactionScreen() {
       await api.delete(`/auth/transactions/${transactionId}`);
       successHaptic();
       setShowDelete(false);
-      goBackOr(router, '/transaction/list');
+      // Back past the detail page as well: it is the page of the transaction just deleted.
+      if (router.canDismiss()) router.dismiss(2);
+      else router.replace('/transaction/list');
     } catch (err) {
       console.error('Error deleting:', err);
       errorHaptic();
