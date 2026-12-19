@@ -413,17 +413,31 @@ function TransactionListPhone() {
         <View style={styles.searchWrap}>
           <View style={styles.searchRow}>
             <Ionicons name="search" size={16} color={colors.textMuted} />
-            <TextInput
-              style={styles.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search transactions"
-              placeholderTextColor={colors.textDark}
-              autoCorrect={false}
-              autoCapitalize="none"
-              returnKeyType="search"
-              accessibilityLabel="Search transactions"
-            />
+            {/* The placeholder is our own text, not the field's. iOS draws the field's own
+                placeholder too low, and clipped, once this screen has been covered by another
+                and shown again; typed text is not affected. */}
+            <View style={styles.searchField}>
+              {query.length === 0 && (
+                <Text
+                  style={styles.searchPlaceholder}
+                  numberOfLines={1}
+                  pointerEvents="none"
+                  accessible={false}
+                  importantForAccessibility="no"
+                >
+                  Search transactions
+                </Text>
+              )}
+              <TextInput
+                style={styles.searchInput}
+                value={query}
+                onChangeText={setQuery}
+                autoCorrect={false}
+                autoCapitalize="none"
+                returnKeyType="search"
+                accessibilityLabel="Search transactions"
+              />
+            </View>
             {query.length > 0 && (
               <TouchableOpacity
                 onPress={() => setQuery('')}
@@ -983,11 +997,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     minHeight: 40,
   },
-  searchInput: {
+  searchField: {
     flex: 1,
+    justifyContent: 'center',
+  },
+  searchInput: {
     color: colors.text,
     fontSize: 14,
     paddingVertical: spacing.sm,
+  },
+  searchPlaceholder: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    color: colors.textDark,
+    fontSize: 14,
   },
   chipRow: {
     flexDirection: 'row',
