@@ -809,7 +809,10 @@ func GetBudgetSummary(w http.ResponseWriter, r *http.Request) {
 		uvRows, uvErr := dbClient.Query(`
 			SELECT category_id::text, COUNT(*)
 			FROM transactions
-			WHERE user_verified = false AND category_id = ANY($1) AND date >= $2 AND date < $3
+			WHERE COALESCE(user_verified, false) = false AND category_id = ANY($1) AND date >= $2 AND date < $3
+			  -- Only a category the app guessed needs review; a hand-entered one has no
+			  -- match_confidence. Same rule as the Home count in dashboard.go.
+			  AND match_confidence IS NOT NULL AND match_confidence != 'exact'
 			  AND `+summaryCountScope+`
 			GROUP BY category_id
 		`, pq.Array(catIDSlice), monthStart, monthEnd, userID, hhID)

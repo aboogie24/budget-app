@@ -154,11 +154,45 @@ func CreatePlan(w http.ResponseWriter, r *http.Request) {
 			"New Plan", userName+" created a new plan: "+plan.Name+". Review?",
 			map[string]string{"type": "plan_created", "plan_id": plan.ID},
 		)
+
+		// The creator's approval is the only one a one-person household needs, so
+		// the plan is already fully approved and should not wait as a draft.
+		if activateFullyApprovedPlans(conn.Raw(), householdID, plan.ID) > 0 {
+			plan.Status = "active"
+		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(plan)
+}
+
+// activateFullyApprovedPlans makes active every draft plan of the household that each
+// member has approved, and returns how many it changed. planID narrows it to one plan;
+// "" means all of them, which also frees drafts left behind before CreatePlan did this.
+func activateFullyApprovedPlans(q *sql.DB, householdID, planID string) int64 {
+	res, err := q.Exec(`
+		UPDATE financial_plans p
+		SET status = 'active', start_date = CURRENT_DATE, updated_at = NOW()
+		WHERE p.household_id::text = $1
+		  AND p.status = 'draft'
+		  AND ($2 = '' OR p.id::text = $2)
+		  AND EXISTS (SELECT 1 FROM household_members m WHERE m.household_id = p.household_id)
+		  AND NOT EXISTS (
+			SELECT 1 FROM household_members m
+			WHERE m.household_id = p.household_id
+			  AND NOT EXISTS (
+				SELECT 1 FROM plan_approvals a
+				WHERE a.plan_id = p.id AND a.user_id = m.user_id AND a.status = 'approved'
+			  )
+		  )
+	`, householdID, planID)
+	if err != nil {
+		log.Printf("activateFullyApprovedPlans error: %v", err)
+		return 0
+	}
+	n, _ := res.RowsAffected()
+	return n
 }
 
 // ─── List Plans ───────────────────────────────────────────────
@@ -181,6 +215,7 @@ func ListPlans(w http.ResponseWriter, r *http.Request) {
 
 	var rows *sql.Rows
 	if householdID != "" {
+		activateFullyApprovedPlans(conn.Raw(), householdID, "")
 		rows, err = conn.Query(`
 			SELECT id, COALESCE(household_id::text, ''), created_by, name, plan_type, status,
 			       COALESCE(framework_level, ''), monthly_contribution,

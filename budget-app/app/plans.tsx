@@ -158,6 +158,8 @@ const APPROVAL_VISUAL: Record<
   pending: { word: 'Awaiting review', color: colors.textMuted, tint: tint.muted, icon: 'time-outline' },
 };
 
+import { parsePlanDate, analysisRows } from '@/utils/planText';
+
 // ─── Helpers ────────────────────────────────────────────────────
 
 const fmt = (v: number) =>
@@ -166,7 +168,8 @@ const fmt = (v: number) =>
 const formatDate = (dateStr: string | undefined | null) => {
   if (!dateStr) return '--';
   try {
-    const d = new Date(dateStr);
+    const d = parsePlanDate(dateStr);
+    if (!d) return dateStr;
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   } catch {
     return dateStr;
@@ -1093,28 +1096,20 @@ export default function PlansScreen() {
   // ─── AI analysis renderer ──────────────────────────────────
 
   const renderAiAnalysis = (analysis: any) => {
-    if (!analysis) return null;
-
-    if (typeof analysis === 'string') {
-      return <Text style={styles.analysisText}>{analysis}</Text>;
+    const rows = analysisRows(analysis);
+    if (rows.length === 1 && !rows[0].key) {
+      return <Text style={styles.analysisText}>{rows[0].value}</Text>;
     }
-
-    if (typeof analysis === 'object') {
-      return (
-        <View>
-          {Object.entries(analysis).map(([key, value]) => (
-            <View key={key} style={styles.analysisRow}>
-              <Text style={styles.analysisKey}>{capitalize(key)}</Text>
-              <Text style={styles.analysisValue}>
-                {typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
-              </Text>
-            </View>
-          ))}
-        </View>
-      );
-    }
-
-    return null;
+    return (
+      <View>
+        {rows.map(({ key, value }) => (
+          <View key={key} style={styles.analysisRow}>
+            <Text style={styles.analysisKey}>{capitalize(key)}</Text>
+            <Text style={styles.analysisValue}>{value}</Text>
+          </View>
+        ))}
+      </View>
+    );
   };
 
   // ─── Shared form-sheet recipe ───────────────────────────────
@@ -1221,7 +1216,7 @@ export default function PlansScreen() {
               </View>
 
               {/* AI Analysis */}
-              {plan.ai_analysis && (
+              {analysisRows(plan.ai_analysis).length > 0 && (
                 <View style={styles.section}>
                   <GroupLabel icon="sparkles">AI ANALYSIS</GroupLabel>
                   <View style={styles.glassCard}>{renderAiAnalysis(plan.ai_analysis)}</View>
@@ -1817,7 +1812,7 @@ export default function PlansScreen() {
                 const sv = STATUS_VISUAL[p.status] || STATUS_VISUAL.draft;
                 const draft = isDraft(p);
                 const subtitle = draft
-                  ? `${tv.label} · awaiting partner`
+                  ? `${tv.label} · awaiting approval`
                   : `${tv.label} · ends ${formatDate(p.projected_end_date)}`;
                 const amountStr = `${draft ? '~' : ''}${fmt(p.monthly_contribution || 0)}`;
                 return (

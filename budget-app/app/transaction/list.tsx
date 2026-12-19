@@ -323,6 +323,9 @@ function TransactionListPhone() {
   };
 
   /* Assign the chosen category to the transaction being edited. */
+  const editingType = transactions.find((t) => t.id === editingTxId)?.type;
+  const pickerType = editingType === 'income' || editingType === 'expense' ? editingType : undefined;
+
   const handleCategorySelect = async (category: { id: string; name: string }) => {
     setPickerVisible(false);
     const txId = editingTxId;
@@ -414,7 +417,7 @@ function TransactionListPhone() {
               style={styles.searchInput}
               value={query}
               onChangeText={setQuery}
-              placeholder="Search note, category, amount…"
+              placeholder="Search transactions"
               placeholderTextColor={colors.textDark}
               autoCorrect={false}
               autoCapitalize="none"
@@ -643,6 +646,7 @@ function TransactionListPhone() {
           }}
           onSelect={handleCategorySelect}
           userId={userId}
+          type={pickerType}
         />
       </SafeAreaView>
     </GradientBackground>
