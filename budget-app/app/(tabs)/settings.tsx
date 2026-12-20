@@ -402,16 +402,9 @@ export default function SettingsScreen() {
           <SettingsGroup label="BUDGETING">
             <SettingsRow
               icon="pie-chart-outline"
-              title="Budget Settings"
-              subtitle="Categories, limits & rollovers"
+              title="Categories and budget"
+              subtitle="Categories, limits and rollovers"
               onPress={() => router.push('/settings/budget-settings')}
-            />
-            <SettingsRow
-              icon="pricetags-outline"
-              title="Categories"
-              subtitle="Manage category tree & icons"
-              onPress={() => router.push('/settings/categories')}
-              showDivider
             />
             <SettingsRow
               icon="git-branch-outline"

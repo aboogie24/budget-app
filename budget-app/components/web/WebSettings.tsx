@@ -259,8 +259,7 @@ export default function WebSettings(props: WebSettingsProps) {
   const budgeting = (
     <Panel title="Budgeting" intro="How spending is grouped, limited and sorted.">
       <View style={styles.card}>
-        <LinkRow first icon="pie-chart-outline" title="Budget settings" detail="Limits and rollovers" href="/settings/budget-settings" />
-        <LinkRow icon="pricetags-outline" title="Categories" detail="The category list and icons" href="/settings/categories" />
+        <LinkRow first icon="pie-chart-outline" title="Categories and budget" detail="Categories, limits and rollovers" href="/settings/budget-settings" />
         <LinkRow icon="git-branch-outline" title="Category rules" detail="Sort transactions automatically" href="/settings/category-rules" />
         <LinkRow icon="sparkles-outline" title="Advisor memory" detail="What your advisor remembers" href="/settings/advisor-memory" />
       </View>
