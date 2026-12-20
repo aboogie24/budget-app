@@ -1,6 +1,8 @@
 import React, { useState, useCallback, useMemo } from 'react';
 import { SplitPanes } from '@/components/layout/SplitPanes';
 import { useIsWidePhone } from '@/utils/wideLayout';
+import { isWeb } from '@/utils/webLayout';
+import WebGoals from '@/components/web/WebGoals';
 import { monthTotals } from '@/utils/homeGlance';
 import {
   View,
@@ -382,7 +384,12 @@ function GoalsSkeleton() {
 // ══════════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ══════════════════════════════════════════════════════════════
-export default function FinancesScreen() {
+/** The Goals page in a browser, the app's own Finances screen everywhere else. */
+export default function GoalsRoute() {
+  return isWeb ? <WebGoals /> : <FinancesScreenPhone />;
+}
+
+function FinancesScreenPhone() {
   const router = useRouter();
   const wide = useIsWidePhone();
 

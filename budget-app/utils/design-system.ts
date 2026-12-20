@@ -45,67 +45,67 @@ const darkColors = {
   glassStrong: 'rgba(255,255,255,0.12)',
 };
 
-// "Paper": the light look of the web app, in a browser at any width. The iPhone and Android
+// The light look of the web app, in a browser at any width (colours from utils/webPalette.ts). The iPhone and Android
 // apps keep the dark palette above.
 const paperColors: typeof darkColors = {
-  primary: '#5B32A8',        // Plum: buttons and the start of the button gradient
-  primary2: '#6D3FC0',       // Plum accent for links, icons and selected states
-  accent: '#7A4BD0',
+  primary: '#5B3FD6',        // Accent: filled buttons
+  primary2: '#4B32C3',       // Links, icons and selected states
+  accent: '#5B3FD6',
 
-  bg: '#F3F0EA',             // Warm paper behind every page
+  bg: '#F4F5F7',             // Page ground
   surface: '#FFFFFF',        // Cards
-  surface2: '#FAF8F4',       // Raised or hovered surface
-  surfaceDark: '#EBE7DF',
+  surface2: '#F8F9FB',       // Raised or hovered surface
+  surfaceDark: '#E7E9EE',
 
-  text: '#24202B',
-  textMuted: '#6A6472',
-  textDark: '#8A8492',       // Placeholders
+  text: '#111827',
+  textMuted: '#5B6472',
+  textDark: '#7A8494',       // Placeholders
 
-  success: '#1F7A4D',
-  successDeep: '#1F7A4D',
-  warning: '#9A6700',
-  error: '#B4372F',
+  success: '#0B6B3F',
+  successDeep: '#0B6B3F',
+  warning: '#8A4B00',
+  error: '#A32014',
   info: '#2563C9',
 
-  border: '#E4DFD5',
-  borderLight: 'rgba(36,32,43,0.08)',
-  borderGlass: '#E4DFD5',
+  border: '#E3E6EB',
+  borderLight: 'rgba(17,24,39,0.08)',
+  borderGlass: '#E3E6EB',
 
   // On paper a "glass" card is a plain white card with a hairline border.
   glassLight: '#FFFFFF',
   glassMedium: '#FFFFFF',
-  glassStrong: '#FAF8F4',
+  glassStrong: '#F8F9FB',
 };
 
-// Paper after dark: the same layout on a warm near-black, with the plum lifted to lavender so
-// it still reads. Filled buttons are lavender with dark lettering.
+// The web app after dark: the same layout on deep navy. Filled buttons keep white lettering;
+// links and icons lift to lavender so they still read.
 const paperDarkColors: typeof darkColors = {
-  primary: '#A98BEF',
-  primary2: '#B79CF5',
-  accent: '#C4AEF8',
+  primary: '#6D52E6',
+  primary2: '#B3A4FF',
+  accent: '#C9BEFF',
 
-  bg: '#17151B',
-  surface: '#201D26',
-  surface2: '#28242F',
-  surfaceDark: '#121015',
+  bg: '#0B0E19',
+  surface: '#151A2B',
+  surface2: '#111627',
+  surfaceDark: '#0A0D17',
 
-  text: '#EFEBF4',
-  textMuted: '#A8A2B3',
-  textDark: '#857F90',
+  text: '#EEF1F8',
+  textMuted: '#9AA3B8',
+  textDark: '#7C86A0',
 
-  success: '#6FD3A0',
-  successDeep: '#1F6B48',
-  warning: '#E5B657',
-  error: '#F08A80',
+  success: '#5FD39A',
+  successDeep: '#1F4A31',
+  warning: '#F2B955',
+  error: '#FF8A7A',
   info: '#7FB0F5',
 
-  border: '#322E3A',
-  borderLight: 'rgba(239,235,244,0.08)',
-  borderGlass: '#322E3A',
+  border: '#262D45',
+  borderLight: 'rgba(238,241,248,0.08)',
+  borderGlass: '#262D45',
 
-  glassLight: '#201D26',
-  glassMedium: '#201D26',
-  glassStrong: '#28242F',
+  glassLight: '#151A2B',
+  glassMedium: '#151A2B',
+  glassStrong: '#111627',
 };
 
 export const isPaper = Platform.OS === 'web';
@@ -114,8 +114,8 @@ export const isPaperDark = isPaper && paperScheme === 'dark';
 
 export const colors = isPaper ? (isPaperDark ? paperDarkColors : paperColors) : darkColors;
 
-/** Text and icons on a filled plum button or a coloured banner, in either palette. */
-export const onPrimary = isPaper ? (isPaperDark ? '#17151B' : '#FFFFFF') : darkColors.text;
+/** Text and icons on a filled accent button or a coloured banner, in either palette. */
+export const onPrimary = isPaper ? '#FFFFFF' : darkColors.text;
 
 /**
  * Colours for a plain on/off Switch, in either palette: spread into the component.
@@ -124,45 +124,45 @@ export const onPrimary = isPaper ? (isPaperDark ? '#17151B' : '#FFFFFF') : darkC
  */
 export const switchColors = {
   thumbColor: isPaper ? '#FFFFFF' : darkColors.text,
-  trackColor: { true: colors.primary2, false: isPaper ? (isPaperDark ? '#4A4556' : '#CFC8BC') : darkColors.glassMedium },
+  trackColor: { true: colors.primary2, false: isPaper ? (isPaperDark ? '#3A4262' : '#D5D9E0') : darkColors.glassMedium },
   ...(isPaper ? ({ activeThumbColor: '#FFFFFF' } as object) : {}),
 };
 
-/** Serif for page titles and large figures on the web; the system font everywhere else. */
-export const displayFont = isPaper ? 'Newsreader, "Iowan Old Style", Georgia, serif' : undefined;
+/** Space Grotesk for page titles and large figures on the web; the system font everywhere else. */
+export const displayFont = isPaper ? "'Space Grotesk', Inter, system-ui, sans-serif" : undefined;
 
 // ─── COLOURS WRITTEN INLINE ───
 // Some screens spell a dark-theme colour out instead of using a token. `themed` leaves it alone
 // on the phone and gives its Paper equivalent in a browser.
 const PAPER_EQUIVALENT: Record<string, string> = {
-  '#fff': '#24202B',
-  '#ffffff': '#24202B',
-  '#e0e0f0': '#24202B',
-  '#f8fafc': '#24202B',
-  '#f1f5f9': '#24202B',
-  '#e5e7eb': '#24202B',
-  '#e2e8f0': '#24202B',
-  '#cbd5e1': '#4A4553',
-  '#94a3b8': '#6A6472',
-  '#64748b': '#8A8492',
-  '#a855f7': '#6D3FC0',
-  '#7c3aed': '#5B32A8',
-  '#c084fc': '#7A4BD0',
-  '#0f172a': '#F3F0EA',
-  '#1a2e5e': '#F3F0EA',
+  '#fff': '#111827',
+  '#ffffff': '#111827',
+  '#e0e0f0': '#111827',
+  '#f8fafc': '#111827',
+  '#f1f5f9': '#111827',
+  '#e5e7eb': '#111827',
+  '#e2e8f0': '#111827',
+  '#cbd5e1': '#374151',
+  '#94a3b8': '#5B6472',
+  '#64748b': '#7A8494',
+  '#a855f7': '#4B32C3',
+  '#7c3aed': '#5B3FD6',
+  '#c084fc': '#5B3FD6',
+  '#0f172a': '#F4F5F7',
+  '#1a2e5e': '#F4F5F7',
   '#0f0a1e': '#FFFFFF',
   '#1e293b': '#FFFFFF',
 };
 
 // Dark Paper keeps the light-on-dark literals as written and only swaps the navy grounds.
 const PAPER_DARK_EQUIVALENT: Record<string, string> = {
-  '#0f172a': '#17151B',
-  '#1a2e5e': '#17151B',
-  '#0f0a1e': '#201D26',
-  '#1e293b': '#201D26',
-  '#a855f7': '#B79CF5',
-  '#7c3aed': '#A98BEF',
-  '#c084fc': '#C4AEF8',
+  '#0f172a': '#0B0E19',
+  '#1a2e5e': '#0B0E19',
+  '#0f0a1e': '#151A2B',
+  '#1e293b': '#151A2B',
+  '#a855f7': '#B3A4FF',
+  '#7c3aed': '#6D52E6',
+  '#c084fc': '#C9BEFF',
 };
 
 const WHITE_GLASS = /^rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/;
@@ -170,7 +170,7 @@ const WHITE_GLASS = /^rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/;
 /** A text, icon or background colour written for the dark theme. */
 export function themed(dark: string): string {
   if (!isPaper) return dark;
-  if (isPaperDark) return WHITE_GLASS.test(dark) ? '#201D26' : PAPER_DARK_EQUIVALENT[dark.toLowerCase()] ?? dark;
+  if (isPaperDark) return WHITE_GLASS.test(dark) ? '#151A2B' : PAPER_DARK_EQUIVALENT[dark.toLowerCase()] ?? dark;
   if (WHITE_GLASS.test(dark)) return '#FFFFFF';
   return PAPER_EQUIVALENT[dark.toLowerCase()] ?? dark;
 }
@@ -178,8 +178,8 @@ export function themed(dark: string): string {
 /** A border or divider colour written for the dark theme. */
 export function themedBorder(dark: string): string {
   if (!isPaper) return dark;
-  if (isPaperDark) return WHITE_GLASS.test(dark) ? '#322E3A' : PAPER_DARK_EQUIVALENT[dark.toLowerCase()] ?? dark;
-  if (WHITE_GLASS.test(dark)) return '#E4DFD5';
+  if (isPaperDark) return WHITE_GLASS.test(dark) ? '#262D45' : PAPER_DARK_EQUIVALENT[dark.toLowerCase()] ?? dark;
+  if (WHITE_GLASS.test(dark)) return '#E3E6EB';
   return PAPER_EQUIVALENT[dark.toLowerCase()] ?? dark;
 }
 
@@ -209,7 +209,8 @@ export const gradients = {
   bgDeep: (isPaper ? [colors.bg, colors.bg, colors.bg] : ['#0a0e27', '#0f172a', '#0a0e27']) as readonly [string, string, string],
 
   // Accent gradients (purple to violet)
-  primaryGradient: [colors.primary, colors.primary2] as const,
+  // On the web a filled button is one flat accent colour.
+  primaryGradient: [colors.primary, isPaper ? colors.primary : colors.primary2] as const,
   accentGradient: [colors.primary2, colors.accent] as const,
   vibrant: [colors.accent, colors.primary, colors.primary2] as const,
 

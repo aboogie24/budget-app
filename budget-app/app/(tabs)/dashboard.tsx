@@ -1,9 +1,9 @@
 import React from 'react';
 import CoupleFlowDashboard from '@/components/dashboard/CoupleFlowDashboard';
 import WebOverview from '@/components/web/WebOverview';
-import { useIsWideWeb } from '@/utils/webLayout';
+import { isWeb } from '@/utils/webLayout';
 
-/** Home: the ledger overview in a wide browser window, the app's dashboard everywhere else. */
+/** Home: the web Overview in a browser at any width, the app's dashboard on iPhone and Android. */
 export default function DashboardScreen() {
-  return useIsWideWeb() ? <WebOverview /> : <CoupleFlowDashboard />;
+  return isWeb ? <WebOverview /> : <CoupleFlowDashboard />;
 }

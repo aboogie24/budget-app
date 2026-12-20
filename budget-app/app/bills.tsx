@@ -40,6 +40,8 @@ import {
   FormButton,
 } from '@/components/form';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
+import WebBills from '@/components/web/WebBills';
+import { isWeb } from '@/utils/webLayout';
 
 type Bill = {
   id: string;
@@ -428,7 +430,12 @@ function OptionSheet({
 }
 
 /* ---- Main Screen ---- */
+// In a browser the web page takes over at every width; the phone screen below is unchanged.
 export default function BillsScreen() {
+  return isWeb ? <WebBills /> : <BillsScreenPhone />;
+}
+
+function BillsScreenPhone() {
   const [bills, setBills] = useState<Bill[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadedOnce, setLoadedOnce] = useState(false);

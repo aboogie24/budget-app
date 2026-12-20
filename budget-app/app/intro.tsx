@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { IntroSplash } from '@/components/intro-Splash';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Google from 'expo-auth-session/providers/google';
 import { isAppleSignInAvailable, signInWithApple } from '@/utils/appleSignIn';
@@ -20,7 +20,7 @@ import { IntroPrimaryButton } from '@/components/intro-PrimaryButton';
 import { IntroSocialButton, type SocialProvider } from '@/components/intro-SocialButton';
 import { IntroErrorBanner } from '@/components/intro-ErrorBanner';
 import WebIntro from '@/components/web/WebIntro';
-import { useIsWideWeb } from '@/utils/webLayout';
+import { isWeb } from '@/utils/webLayout';
 
 const GOOGLE_CLIENT_IDS = {
   iosClientId: Constants.expoConfig?.extra?.GOOGLE_IOS_CLIENT_ID ?? '',
@@ -43,7 +43,6 @@ export default function IntroScreen() {
   const [appleAvailable, setAppleAvailable] = useState(false);
 
   const inFlight = active !== null;
-  const wideWeb = useIsWideWeb();
 
   const [googleRequest, googleResponse, promptGoogleAsync] = Google.useIdTokenAuthRequest({
     ...GOOGLE_CLIENT_IDS,
@@ -180,8 +179,8 @@ export default function IntroScreen() {
   const hasSocial = socialProviders.length > 0;
 
   // In a browser the first page is a full landing page: what the app is, and the two ways in.
-  if (wideWeb) {
-    return <WebIntro onRegister={() => router.push('/register')} onLogin={() => router.push('/login')} />;
+  if (isWeb) {
+    return <WebIntro onRegister={() => router.push('/register')} onLogin={() => router.push('/login')} onJoin={() => router.push('/join' as Href)} />;
   }
 
   return (

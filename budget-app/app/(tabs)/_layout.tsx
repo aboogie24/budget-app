@@ -3,15 +3,16 @@ import { Tabs } from 'expo-router';
 import { colors, isPaper, themed, themedBorder } from '@/utils/design-system';
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { useIsWideWeb } from '@/utils/webLayout';
+import { isWeb } from '@/utils/webLayout';
 import { Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SideStripNav } from '@/components/layout/SideStripNav';
 import { usesSideStripNav } from '@/utils/wideLayout';
 
 export default function TabLayout() {
-  // In a wide browser window the sidebar (WebShell) is the navigation, so the tab bar is hidden.
-  const wideWeb = useIsWideWeb();
+  // In a browser the web shell (WebShell) is the navigation at every width: a sidebar in a wide
+  // window, its own tab bar in a narrow one. So this tab bar is hidden there.
+  const onWeb = isWeb;
   // On an unfolded iPhone Duo the tabs move into the strip beside the screen, under the clock.
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -21,7 +22,7 @@ export default function TabLayout() {
       tabBar={sideStrip ? (props) => <SideStripNav {...props} /> : undefined}
       screenOptions={{
         headerShown: false,
-        tabBarStyle: wideWeb ? { display: 'none' } : {
+        tabBarStyle: onWeb ? { display: 'none' } : {
           backgroundColor: isPaper ? colors.surface : '#120a2c',
           borderTopColor: themedBorder('rgba(255,255,255,0.08)'),
           height: 70,

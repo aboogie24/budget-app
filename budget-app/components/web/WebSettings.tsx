@@ -1,19 +1,67 @@
 // components/web/WebSettings.tsx
 //
-// The settings page of the wide-screen web layout: a list of sections on the left and the chosen
-// section on the right. Simple settings are changed in place; the larger areas (categories,
-// bank links, the household) open their own pages.
+// The Settings page in a browser, at every width: one page of section cards (household and
+// sharing, banks, budgeting, alerts, preferences, plan, account), with a list of the sections
+// beside them when the window is wide enough. Switches and choices save as they are changed
+// and say "Saved" beside the row; there is no Save button.
 //
-// The data and the actions come from the settings screen, which also renders the phone layout.
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+// The profile, plan, currency and sign-out come from the settings screen as props. What only
+// this page shows (sharing choices, sent invitations, budget alerts) it loads itself, with the
+// same calls the phone screens use.
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter, type Href } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import AccountForms from '@/components/AccountForms';
+import { fetchSpendingAlerts, upsertSpendingAlert } from '@/utils/api';
+import { api } from '@/utils/apiClient';
+import { alertRowsForBudgets, type AlertRow } from '@/utils/budgetRows';
 import { CURRENCIES } from '@/utils/currency';
-import { DISPLAY_FONT, web } from '@/utils/webLayout';
-
-type IconName = keyof typeof Ionicons.glyphMap;
+import { setAppearance, useAppearance, type Appearance } from '@/utils/paperScheme';
+import { getCurrentUser } from '@/utils/storage';
+import { BODY_FONT, web } from '@/utils/webLayout';
+import { formatDay, formatRound } from './format';
+import { householdTitle, refreshHousehold, useHousehold } from './household';
+import {
+  ALERT_THRESHOLDS,
+  bankBannerTitle,
+  bankRows,
+  countOn,
+  pendingSentInvites,
+  roleLabel,
+  SHARING_STORAGE_KEY,
+  sharingFromServer,
+  sharingPayload,
+  sharingRows,
+  type LinkedAccountStatus,
+  type SentInvite,
+  type SharingKey,
+  type SharingPrefs,
+} from './settingsModel';
+import {
+  Avatar,
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  H2,
+  InlineError,
+  ListRow,
+  Page,
+  PageHeader,
+  SavedNote,
+  SegmentedControl,
+  Sheet,
+  Skeleton,
+  SkeletonCard,
+  StatusTag,
+  t,
+  TextLink,
+  Toggle,
+  useNarrow,
+  useSavedFlash,
+} from './ui';
 
 export type WebSettingsProps = {
   loading: boolean;
@@ -29,7 +77,10 @@ export type WebSettingsProps = {
   pendingInviteCount: number;
   sharingSummary: string;
   linkedAccountErrors: number;
+  /** The bank connections themselves, so the page can name the one that needs fixing. */
+  linkedAccounts?: LinkedAccountStatus[];
   accountsError: boolean;
+  onRetryAccounts?: () => void;
   currencyCode: string;
   onCurrencyChange: (code: string) => void;
   onLogout: () => void;
@@ -38,357 +89,887 @@ export type WebSettingsProps = {
 };
 
 const SECTIONS = [
-  { key: 'account', label: 'Account', icon: 'person-outline' },
-  { key: 'plan', label: 'Plan', icon: 'diamond-outline' },
-  { key: 'household', label: 'Household', icon: 'people-outline' },
-  { key: 'banks', label: 'Banks', icon: 'link-outline' },
-  { key: 'budgeting', label: 'Budgeting', icon: 'pie-chart-outline' },
-  { key: 'preferences', label: 'Preferences', icon: 'options-outline' },
-] as const satisfies readonly { key: string; label: string; icon: IconName }[];
+  { id: 'household', label: 'Household' },
+  { id: 'banks', label: 'Banks' },
+  { id: 'budgeting', label: 'Budgeting' },
+  { id: 'alerts', label: 'Alerts' },
+  { id: 'preferences', label: 'Preferences' },
+  { id: 'plan', label: 'Plan' },
+  { id: 'account', label: 'Your account' },
+] as const;
 
-type SectionKey = (typeof SECTIONS)[number]['key'];
+type SectionId = (typeof SECTIONS)[number]['id'];
 
-/** A row that opens another page. */
-function LinkRow({
-  icon,
-  title,
-  detail,
-  value,
-  tone,
-  href,
-  first,
-}: {
-  icon: IconName;
-  title: string;
-  detail?: string;
-  value?: string;
-  tone?: 'default' | 'accent' | 'negative';
-  href: Href;
-  first?: boolean;
-}) {
-  const router = useRouter();
-  return (
-    <Pressable
-      onPress={() => router.push(href)}
-      accessibilityRole="link"
-      accessibilityLabel={[title, detail, value].filter(Boolean).join(', ')}
-      style={({ hovered }: any) => [styles.row, !first && styles.rowDivider, hovered && styles.rowHover]}
-    >
-      <View style={styles.rowIcon}>
-        <Ionicons name={icon} size={17} color={web.accent} />
-      </View>
-      <View style={styles.rowText}>
-        <Text style={styles.rowTitle}>{title}</Text>
-        {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
-      </View>
-      {value ? (
-        <Text
-          style={[styles.rowValue, tone === 'accent' && styles.valueAccent, tone === 'negative' && styles.valueNegative]}
-          numberOfLines={1}
-        >
-          {value}
-        </Text>
-      ) : null}
-      <Ionicons name="chevron-forward" size={15} color={web.textMuted} />
-    </Pressable>
-  );
+/** The section list sits beside the cards only when both fit: sidebar, list and a 560px card. */
+const NAV_MIN_WIDTH = 1100;
+
+/** How long "Saved" stays beside a sharing switch: long enough to reach Undo. */
+const UNDO_MS = 6000;
+
+const APPEARANCES: { value: Appearance; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
+
+const dom = (props: Record<string, unknown>) => props as object;
+const domId = (id: SectionId) => `settings-${id}`;
+
+function scrollToSection(id: SectionId): void {
+  if (typeof document === 'undefined') return;
+  const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(domId(id))?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
 }
 
-function Panel({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) {
+// ─── Pieces of a section ────────────────────────────────────────
+
+/** A section card. The id lets the section list scroll to it. */
+function Section({ id, children, style }: { id: SectionId; children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={styles.panel}>
-      <Text style={styles.h2} accessibilityRole="header">
-        {title}
-      </Text>
-      {intro ? <Text style={styles.intro}>{intro}</Text> : null}
-      <View style={styles.panelBody}>{children}</View>
+    <View nativeID={domId(id)} style={styles.sectionAnchor}>
+      <Card style={[styles.sectionCard, style]}>{children}</Card>
     </View>
   );
 }
 
-export default function WebSettings(props: WebSettingsProps) {
-  const router = useRouter();
-  const [section, setSection] = useState<SectionKey>('account');
-
-  const account = (
-    <Panel title="Account">
-      <View style={[styles.card, styles.profile]}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{props.userName.charAt(0).toUpperCase() || 'A'}</Text>
-        </View>
-        <View style={styles.rowText}>
-          <Text style={styles.profileName}>{props.loading ? ' ' : props.userName || 'Your name'}</Text>
-          <Text style={styles.rowDetail}>{props.userEmail}</Text>
-        </View>
-        <View style={styles.planPill}>
-          <Text style={styles.planPillText}>{props.planLabel}</Text>
-        </View>
-      </View>
-      <AccountForms onProfileSaved={props.onProfileSaved} onDeleted={props.onAccountDeleted} />
-      <View style={styles.card}>
-        <View style={styles.actionRow}>
-          <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>Log out</Text>
-            <Text style={styles.rowDetail}>Ends your session in this browser.</Text>
-          </View>
-          <Pressable
-            onPress={props.onLogout}
-            accessibilityRole="button"
-            accessibilityLabel="Log out"
-            style={({ hovered }: any) => [styles.dangerButton, hovered && styles.dangerButtonHover]}
-          >
-            <Ionicons name="log-out-outline" size={15} color={web.negative} />
-            <Text style={styles.dangerButtonText}>Log out</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Panel>
-  );
-
-  const plan = (
-    <Panel title="Plan">
-      <View style={styles.card}>
-        <View style={styles.actionRow}>
-          <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>{props.plus ? 'Plus · Household' : 'Free'}</Text>
-            <Text style={styles.rowDetail}>
-              {props.plus
-                ? 'Covers you and your partner.'
-                : 'Shared budgets, bills and goals are free. Plus adds the full advisor and more bank links.'}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => router.push('/paywall')}
-            accessibilityRole="link"
-            style={({ hovered }: any) => [styles.button, hovered && styles.buttonHover]}
-          >
-            <Text style={styles.buttonText}>{props.plus ? 'View plan' : 'See Plus'}</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Panel>
-  );
-
-  const household = (
-    <Panel title="Household" intro="Who you share CoupleFlow with, and what they can see.">
-      {props.householdError ? (
-        <View style={styles.card}>
-          <View style={styles.actionRow}>
-            <Text style={[styles.rowTitle, styles.rowText]}>Couldn’t load your household.</Text>
-            <Pressable
-              onPress={props.onRetryHousehold}
-              accessibilityRole="button"
-              style={({ hovered }: any) => [styles.button, hovered && styles.buttonHover]}
-            >
-              <Text style={styles.buttonText}>Try again</Text>
-            </Pressable>
-          </View>
-        </View>
-      ) : !props.hasHousehold && !props.loading ? (
-        <View style={styles.card}>
-          <View style={styles.actionRow}>
-            <View style={styles.rowText}>
-              <Text style={styles.rowTitle}>Set up your household</Text>
-              <Text style={styles.rowDetail}>
-                Invite your partner to share budgets, bills and goals, or keep using CoupleFlow solo.
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => router.push('/household-setup')}
-              accessibilityRole="link"
-              style={({ hovered }: any) => [styles.primaryButton, hovered && styles.primaryButtonHover]}
-            >
-              <Text style={styles.primaryButtonText}>Set up household</Text>
-            </Pressable>
-          </View>
-        </View>
-      ) : (
-        <View style={styles.card}>
-          <LinkRow
-            first
-            icon="home-outline"
-            title={props.householdName || 'Household'}
-            detail={props.partnerEmail ? `With ${props.partnerEmail}` : 'Members and invitations'}
-            href="/household-setup"
-          />
-          <LinkRow
-            icon="share-social-outline"
-            title="Sharing preferences"
-            detail="What your partner sees"
-            value={props.sharingSummary}
-            href="/sharing-preferences"
-          />
-        </View>
-      )}
-      <View style={styles.card}>
-        <LinkRow
-          first
-          icon="mail-unread-outline"
-          title="Invitations for you"
-          detail="Households you’ve been invited to"
-          value={props.pendingInviteCount > 0 ? `${props.pendingInviteCount} new` : 'None'}
-          tone={props.pendingInviteCount > 0 ? 'accent' : 'default'}
-          href="/pending-invites"
-        />
-      </View>
-    </Panel>
-  );
-
-  const banks = (
-    <Panel title="Banks" intro="The bank connections that bring in balances and transactions.">
-      <View style={styles.card}>
-        <LinkRow
-          first
-          icon="link-outline"
-          title="Linked accounts"
-          detail="Connections and sync status"
-          value={
-            props.accountsError
-              ? 'Couldn’t load'
-              : props.linkedAccountErrors > 0
-                ? `${props.linkedAccountErrors} need${props.linkedAccountErrors === 1 ? 's' : ''} attention`
-                : undefined
-          }
-          tone={props.accountsError || props.linkedAccountErrors > 0 ? 'negative' : 'default'}
-          href="/linked-accounts"
-        />
-      </View>
-    </Panel>
-  );
-
-  const budgeting = (
-    <Panel title="Budgeting" intro="How spending is grouped, limited and sorted.">
-      <View style={styles.card}>
-        <LinkRow first icon="pie-chart-outline" title="Categories and budget" detail="Categories, limits and rollovers" href="/settings/budget-settings" />
-        <LinkRow icon="git-branch-outline" title="Category rules" detail="Sort transactions automatically" href="/settings/category-rules" />
-        <LinkRow icon="sparkles-outline" title="Advisor memory" detail="What your advisor remembers" href="/settings/advisor-memory" />
-      </View>
-      <View style={styles.card}>
-        <LinkRow first icon="home-outline" title="Properties" detail="Home values and equity" href="/properties" />
-      </View>
-    </Panel>
-  );
-
-  const preferences = (
-    <Panel title="Preferences">
-      <View style={styles.card}>
-        <View style={styles.actionRow}>
-          <View style={styles.rowText}>
-            <Text style={styles.rowTitle} nativeID="settings-currency-label">
-              Default currency
-            </Text>
-            <Text style={styles.rowDetail}>Used for new transactions.</Text>
-          </View>
-          {/* This component is only rendered in a browser, so a real <select> is available. */}
-          {React.createElement(
-            'select',
-            {
-              value: props.currencyCode,
-              'aria-labelledby': 'settings-currency-label',
-              onChange: (e: { target: { value: string } }) => props.onCurrencyChange(e.target.value),
-              style: selectStyle,
-            },
-            CURRENCIES.map((c) =>
-              React.createElement('option', { key: c.code, value: c.code }, `${c.code} · ${c.name}`),
-            ),
-          )}
-        </View>
-      </View>
-    </Panel>
-  );
-
-  const panels: Record<SectionKey, React.ReactNode> = { account, plan, household, banks, budgeting, preferences };
-
+function SectionHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      <Text style={styles.h1} accessibilityRole="header">
-        Settings
-      </Text>
-      <View style={styles.columns}>
-        <View style={styles.sections} accessibilityRole={'tablist' as any}>
-          {SECTIONS.map((s) => {
-            const active = s.key === section;
-            const flagged =
-              (s.key === 'household' && props.pendingInviteCount > 0) ||
-              (s.key === 'banks' && props.linkedAccountErrors > 0);
-            return (
-              <Pressable
-                key={s.key}
-                onPress={() => setSection(s.key)}
-                accessibilityRole={'tab' as any}
-                accessibilityState={{ selected: active }}
-                style={({ hovered }: any) => [styles.section, active && styles.sectionActive, hovered && !active && styles.sectionHover]}
-              >
-                <Ionicons name={s.icon} size={16} color={active ? web.accent : web.textMuted} />
-                <Text style={[styles.sectionLabel, active && styles.sectionLabelActive]}>{s.label}</Text>
-                {flagged ? <View style={styles.dot} /> : null}
-              </Pressable>
-            );
-          })}
-          <Text style={styles.version}>CoupleFlow v1.0.0</Text>
-        </View>
-        {panels[section]}
+    <View style={styles.sectionHeader}>
+      <View style={styles.headerText}>
+        <H2>{title}</H2>
+        {sub ? <Text style={[t.meta, { marginTop: 2 }]}>{sub}</Text> : null}
       </View>
-    </ScrollView>
+      {children}
+    </View>
   );
 }
 
-const selectStyle = {
-  height: 40,
-  minWidth: 220,
-  paddingLeft: 12,
-  paddingRight: 12,
-  borderRadius: 10,
-  border: `1px solid ${web.border}`,
-  backgroundColor: web.surface,
-  color: web.text,
-  fontSize: 14,
-  // The same system sans the rest of the page's text uses; a <select> would otherwise pick its own.
-  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-};
+function RowText({ title, sub, id }: { title: string; sub?: string; id?: string }) {
+  return (
+    <View style={styles.rowText}>
+      <Text nativeID={id} style={[t.body, t.medium]}>
+        {title}
+      </Text>
+      {sub ? <Text style={t.meta}>{sub}</Text> : null}
+    </View>
+  );
+}
+
+/** A setting with its control on the right; the control drops under the words when there is no room. */
+function Row({ title, sub, labelId, children }: { title: string; sub?: string; labelId?: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.row}>
+      <RowText title={title} sub={sub} id={labelId} />
+      <View style={styles.rowControl}>{children}</View>
+    </View>
+  );
+}
+
+/** A row that opens another page, with the word for what happens there on the right. */
+function LinkRow({ title, sub, action = 'Manage', href }: { title: string; sub?: string; action?: string; href: Href }) {
+  const router = useRouter();
+  return (
+    <ListRow onPress={() => router.push(href)} label={`${title}. ${action}`}>
+      <RowText title={title} sub={sub} />
+      <Text style={[t.meta, t.link]}>{action}</Text>
+      <Ionicons name="chevron-forward" size={16} color={web.muted} />
+    </ListRow>
+  );
+}
+
+/**
+ * A switch with the note for what just happened to it: beside it in a wide window, beneath it
+ * in a narrow one (where there is no room to hold a place for the note).
+ */
+function SwitchRow({ toggle, note }: { toggle: React.ReactNode; note: React.ReactNode }) {
+  const narrow = useNarrow();
+  return (
+    <View style={[styles.switchRow, narrow && styles.switchRowNarrow]}>
+      <View style={narrow ? undefined : styles.switchMain}>{toggle}</View>
+      <View style={[styles.note, narrow && styles.noteNarrow]}>{note}</View>
+    </View>
+  );
+}
+
+function NotSaved() {
+  return (
+    <Text role="alert" style={[t.meta, t.neg]}>
+      Not saved. Try again.
+    </Text>
+  );
+}
+
+/** The browser's own <select>, in the kit's colours. `labelledBy` is the id of the visible label. */
+function Select({
+  value,
+  onChange,
+  options,
+  labelledBy,
+  label,
+  disabled,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  labelledBy?: string;
+  label?: string;
+  disabled?: boolean;
+}) {
+  const narrow = useNarrow();
+  return React.createElement(
+    'select',
+    {
+      value,
+      disabled,
+      'aria-labelledby': labelledBy,
+      'aria-label': label,
+      onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+      style: {
+        minHeight: 44,
+        maxWidth: '100%',
+        paddingLeft: 12,
+        paddingRight: 12,
+        borderRadius: 10,
+        border: `1px solid ${web.borderStrong}`,
+        backgroundColor: web.surface,
+        color: web.text,
+        // 16px in the phone-width layout so iOS does not zoom the page.
+        fontSize: narrow ? 16 : 14,
+        fontFamily: BODY_FONT,
+      },
+    },
+    options.map((o) => React.createElement('option', { key: o.value, value: o.value }, o.label)),
+  );
+}
+
+/** In a narrow window a long group of switches folds behind one row that says how many are on. */
+function Fold({ title, summary, children }: { title: string; summary?: string; children: React.ReactNode }) {
+  const narrow = useNarrow();
+  const [open, setOpen] = useState(false);
+  if (!narrow) {
+    return (
+      <View>
+        <Text role="heading" aria-level={3} style={styles.h3}>
+          {title}
+        </Text>
+        {children}
+      </View>
+    );
+  }
+  return (
+    <View>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityLabel={summary ? `${title}, ${summary}` : title}
+        {...dom({ 'aria-expanded': open })}
+        style={styles.fold}
+      >
+        <Text style={[t.body, t.medium, styles.foldTitle]}>{title}</Text>
+        {summary ? <Text style={t.meta}>{summary}</Text> : null}
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={web.muted} />
+      </Pressable>
+      {open ? children : null}
+    </View>
+  );
+}
+
+// ─── Sharing ────────────────────────────────────────────────────
+
+type SwitchNote<K> = { key: K; failed?: boolean; undo?: boolean | null } | null;
+
+/**
+ * The switches for what the partner sees. Each change is sent at once (the server takes the
+ * whole set every time) and can be taken back with Undo while "Saved" is showing.
+ */
+function SharingSwitches({ partner, userId, householdId }: { partner: string; userId: string; householdId: string | null }) {
+  const [prefs, setPrefs] = useState<SharingPrefs | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [note, setNote] = useState<SwitchNote<SharingKey>>(null);
+  const [saved, flash] = useSavedFlash(UNDO_MS);
+  const latest = useRef<SharingPrefs | null>(null);
+  // Saves go one after another, each sending the newest choices, so a quick second change
+  // cannot be overtaken by the first.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+
+  const load = useCallback(async () => {
+    try {
+      const params: Record<string, string> = { user_id: userId };
+      if (householdId) params.household_id = householdId;
+      const mapped = sharingFromServer(await api.get<Record<string, unknown>>('/auth/sharing-preferences', params));
+      latest.current = mapped;
+      setPrefs(mapped);
+      setLoadError(false);
+      AsyncStorage.setItem(SHARING_STORAGE_KEY, JSON.stringify(mapped)).catch(() => {});
+    } catch {
+      // Better no switches than switches that may show the wrong thing.
+      setLoadError(true);
+    }
+  }, [userId, householdId]);
+
+  // On every return to the page, since the phone-style screens can change the same things.
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const change = (key: SharingKey, value: boolean, undoable = true) => {
+    const before = latest.current;
+    if (!before) return;
+    const previous = before[key];
+    const next = { ...before, [key]: value };
+    latest.current = next;
+    setPrefs(next);
+    setNote(null);
+    queue.current = queue.current.then(async () => {
+      const sending = latest.current ?? next;
+      try {
+        await api.post('/auth/sharing-preferences', sharingPayload(sending, userId, householdId));
+        AsyncStorage.setItem(SHARING_STORAGE_KEY, JSON.stringify(sending)).catch(() => {});
+        setNote({ key, undo: undoable ? previous : null });
+        flash();
+      } catch {
+        setNote({ key, failed: true });
+        // Show what the server really holds again.
+        await load();
+      }
+    });
+  };
+
+  if (loadError) {
+    return (
+      <View style={styles.groupState}>
+        <InlineError message="Could not load your sharing choices." onRetry={load} />
+      </View>
+    );
+  }
+  if (!prefs) {
+    return (
+      <View style={[styles.groupState, { gap: 14 }]}>
+        <Skeleton height={14} width="70%" />
+        <Skeleton height={14} width="55%" />
+        <Skeleton height={14} width="62%" />
+      </View>
+    );
+  }
+
+  const rows = sharingRows(partner);
+  const renderRow = (key: SharingKey, label: string, detail: string) => {
+    const mine = note?.key === key ? note : null;
+    return (
+      <SwitchRow
+        key={key}
+        toggle={<Toggle checked={prefs[key]} onChange={(v) => change(key, v)} label={label} detail={detail} />}
+        note={
+          mine?.failed ? (
+            <NotSaved />
+          ) : (
+            <>
+              <SavedNote show={saved && !!mine} />
+              {saved && mine && mine.undo != null ? (
+                <TextLink label="Undo" small accessibilityLabel={`Undo the change to ${label}`} onPress={() => change(key, mine.undo as boolean, false)} />
+              ) : null}
+            </>
+          )
+        }
+      />
+    );
+  };
+
+  return (
+    <>
+      <Fold title={`What ${partner} can see of yours`} summary={countOn(rows.map((r) => prefs[r.key]))}>
+        {rows.map((r) => renderRow(r.key, r.label, r.detail))}
+        <Text style={[t.meta, styles.footnote]}>Changes apply right away.</Text>
+      </Fold>
+      <Fold title="Activity" summary={prefs.notifyPartner ? 'On' : 'Off'}>
+        {renderRow('notifyPartner', `Notify ${partner}`, 'When you update budgets, debts, savings or priorities')}
+      </Fold>
+    </>
+  );
+}
+
+// ─── Household ──────────────────────────────────────────────────
+
+function HouseholdSection(props: WebSettingsProps) {
+  const router = useRouter();
+  const household = useHousehold();
+  const { userId, householdId, isCouple, members } = household;
+  const [invites, setInvites] = useState<SentInvite[]>([]);
+
+  const loadInvites = useCallback(async () => {
+    if (!userId || !householdId) {
+      setInvites([]);
+      return;
+    }
+    try {
+      const data = await api.get<SentInvite[]>('/auth/households/invites/sent', { user_id: userId, household_id: householdId });
+      setInvites(pendingSentInvites(Array.isArray(data) ? data : []));
+    } catch {
+      // The invitation rows are extra; the page they are managed on still shows them.
+      setInvites([]);
+    }
+  }, [userId, householdId]);
+
+  // Coming back from the household page: someone may have joined, or an invitation gone out.
+  useFocusEffect(
+    useCallback(() => {
+      refreshHousehold();
+      loadInvites();
+    }, [loadInvites]),
+  );
+
+  const partner = members.find((m) => String(m.user_id) !== household.userId);
+  const partnerName = (partner?.full_name || '').trim().split(/\s+/)[0] || 'your partner';
+  const exists = props.hasHousehold || !!householdId;
+  const invitationsRow =
+    props.pendingInviteCount > 0 || !isCouple ? (
+      <LinkRow
+        title="Invitations for you"
+        sub={props.pendingInviteCount > 0 ? `${props.pendingInviteCount} waiting for your answer` : 'Households you have been invited to'}
+        action={props.pendingInviteCount > 0 ? 'Review' : 'Open'}
+        href="/pending-invites"
+      />
+    ) : null;
+
+  if (props.householdError) {
+    return (
+      <Section id="household">
+        <SectionHeader title="Household" />
+        <View style={styles.groupState}>
+          <InlineError message="Could not load your household." onRetry={props.onRetryHousehold} />
+        </View>
+      </Section>
+    );
+  }
+
+  // Until the members are known, a couple would read as one person.
+  if (!household.loaded) {
+    return (
+      <Section id="household">
+        <SectionHeader title="Household" />
+        <View style={[styles.groupState, { gap: 14 }]}>
+          <Skeleton height={14} width="50%" />
+          <Skeleton height={14} width="64%" />
+        </View>
+      </Section>
+    );
+  }
+
+  if (!exists) {
+    return (
+      <Section id="household">
+        <SectionHeader title="Household" />
+        <EmptyState
+          icon="people-outline"
+          title="Set up your household"
+          body="Invite your partner to share budgets, bills and goals, or keep using CoupleFlow on your own. Your partner and what they can see will show here."
+          action="Set up household"
+          onAction={() => router.push('/household-setup')}
+        />
+        {invitationsRow}
+      </Section>
+    );
+  }
+
+  return (
+    <Section id="household">
+      <SectionHeader
+        title="Household"
+        sub={isCouple ? `${householdTitle(household)} · ${members.length} members` : props.householdName ? `${props.householdName} · just you so far` : 'Just you so far'}
+      >
+        <Button label="Invite someone" variant="secondary" onPress={() => router.push('/household-setup')} />
+      </SectionHeader>
+
+      {isCouple || invites.length > 0 ? (
+        <View style={styles.members}>
+          {isCouple
+            ? members.map((m) => {
+                const you = String(m.user_id) === household.userId;
+                return (
+                  <View key={String(m.user_id)} style={styles.member}>
+                    <Avatar name={m.full_name} size={38} />
+                    <View style={styles.memberText}>
+                      <Text style={[t.body, t.strong]} numberOfLines={1}>
+                        {m.full_name}
+                        {you ? <Text style={t.muted}> (you)</Text> : null}
+                      </Text>
+                      <Text style={t.meta}>{roleLabel(m.role)}</Text>
+                    </View>
+                  </View>
+                );
+              })
+            : null}
+          {invites.map((inv) => (
+            <View key={inv.code} style={[styles.member, styles.memberPending]}>
+              <View style={styles.memberText}>
+                <Text style={[t.body, t.strong]} numberOfLines={1}>
+                  {inv.invitee_email || 'Invitation'}
+                </Text>
+                <View style={styles.pendingLine}>
+                  <StatusTag tone="warn" label="Invite pending" icon="time-outline" />
+                  {inv.expires_at ? <Text style={t.meta}>Expires {formatDay(inv.expires_at)}</Text> : null}
+                </View>
+              </View>
+              <TextLink
+                label="Manage"
+                small
+                accessibilityLabel={`Manage the invitation to ${inv.invitee_email || 'your partner'}`}
+                onPress={() => router.push('/household-setup')}
+              />
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {/* Sharing is between two people: nothing to switch for someone on their own. */}
+      {isCouple && household.userId ? <SharingSwitches partner={partnerName} userId={household.userId} householdId={householdId} /> : null}
+      {invitationsRow}
+    </Section>
+  );
+}
+
+// ─── Alerts ─────────────────────────────────────────────────────
+
+const ALERTS_SHOWN = 6;
+
+/** One switch per budget, with the share of the budget that sets it off. Same calls as the phone's alerts screen. */
+function AlertsSection() {
+  const router = useRouter();
+  const [rows, setRows] = useState<AlertRow[] | null>(null);
+  const [error, setError] = useState(false);
+  const [all, setAll] = useState(false);
+  const [note, setNote] = useState<SwitchNote<string>>(null);
+  const [saved, flash] = useSavedFlash();
+
+  const load = useCallback(async () => {
+    try {
+      const user = await getCurrentUser();
+      const [configs, budgets] = await Promise.all([
+        fetchSpendingAlerts(),
+        user?.id ? api.get<any[]>(`/auth/budgets/user/${user.id}`) : Promise.resolve([]),
+      ]);
+      setRows(alertRowsForBudgets(Array.isArray(budgets) ? budgets : [], configs || []));
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }, []);
+
+  // On every return to the page, since the phone-style screens can change the same things.
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const change = async (row: AlertRow, patch: Partial<Pick<AlertRow, 'is_enabled' | 'threshold_percent'>>) => {
+    const next = { ...row, ...patch };
+    const put = (r: AlertRow) => setRows((list) => (list ? list.map((x) => (x.budget_id === r.budget_id ? r : x)) : list));
+    put(next);
+    setNote(null);
+    try {
+      await upsertSpendingAlert(next.budget_id, next.threshold_percent, next.is_enabled);
+      setNote({ key: next.budget_id });
+      flash();
+    } catch {
+      put(row);
+      setNote({ key: row.budget_id, failed: true });
+    }
+  };
+
+  const shown = rows ? (all ? rows : rows.slice(0, ALERTS_SHOWN)) : [];
+
+  return (
+    <Section id="alerts">
+      <SectionHeader title="Alerts" sub="Tells you when a budget passes the share you set" />
+      {error ? (
+        <View style={styles.groupState}>
+          <InlineError message="Could not load your alerts." onRetry={load} />
+        </View>
+      ) : null}
+      {!rows && !error ? (
+        <View style={[styles.groupState, { gap: 14 }]}>
+          <Skeleton height={14} width="60%" />
+          <Skeleton height={14} width="48%" />
+        </View>
+      ) : null}
+      {rows && rows.length === 0 ? (
+        <EmptyState
+          icon="notifications-outline"
+          title="No budgets to watch yet"
+          body="Each budget gets a switch here once you set one."
+          action="Set a budget"
+          onAction={() => router.push('/(tabs)/budget')}
+        />
+      ) : null}
+      {rows && rows.length > 0 ? (
+        <Fold title="Budget alerts" summary={countOn(rows.map((r) => r.is_enabled))}>
+          {shown.map((row) => {
+            const mine = note?.key === row.budget_id ? note : null;
+            return (
+              <SwitchRow
+                key={row.budget_id}
+                toggle={
+                  <Toggle
+                    checked={row.is_enabled}
+                    onChange={(v) => change(row, { is_enabled: v })}
+                    label={row.budget_name}
+                    detail={
+                      row.is_enabled
+                        ? `On: tells you at ${row.threshold_percent}% of ${formatRound(row.budget_amount)}`
+                        : `Off: no alert for this ${formatRound(row.budget_amount)} budget`
+                    }
+                  />
+                }
+                note={
+                  <>
+                    {row.is_enabled ? (
+                      <Select
+                        value={String(row.threshold_percent)}
+                        onChange={(v) => change(row, { threshold_percent: Number(v) })}
+                        label={`Alert for ${row.budget_name} at`}
+                        options={thresholdOptions(row.threshold_percent)}
+                      />
+                    ) : null}
+                    {mine?.failed ? <NotSaved /> : <SavedNote show={saved && !!mine} />}
+                  </>
+                }
+              />
+            );
+          })}
+          {rows.length > ALERTS_SHOWN ? (
+            <View style={styles.more}>
+              <TextLink label={all ? 'Show fewer' : `Show all ${rows.length} budgets`} small onPress={() => setAll((v) => !v)} />
+            </View>
+          ) : null}
+        </Fold>
+      ) : null}
+    </Section>
+  );
+}
+
+/** The usual steps, plus the saved value when it is not one of them, so the menu never shows a wrong figure. */
+function thresholdOptions(current: number): { value: string; label: string }[] {
+  const steps = ALERT_THRESHOLDS.includes(current) ? ALERT_THRESHOLDS : [...ALERT_THRESHOLDS, current].sort((a, b) => a - b);
+  return steps.map((p) => ({ value: String(p), label: `${p}%` }));
+}
+
+// ─── Onboarding ─────────────────────────────────────────────────
+
+/**
+ * True when the person skipped out of onboarding before the end. The saved session can lag
+ * behind the server, so the server is asked before anything is shown.
+ */
+function useOnboardingUnfinished(): boolean {
+  const [unfinished, setUnfinished] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const session = await getCurrentUser();
+      if (!session?.id || session.onboarding_complete === true) return;
+      try {
+        const me = await api.get<{ onboarding_complete?: boolean }>('/auth/users/me', { user_id: session.id });
+        if (live) setUnfinished(me?.onboarding_complete !== true);
+      } catch {
+        // Not known: say nothing rather than nag someone who has finished.
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  return unfinished;
+}
+
+// ─── The page ───────────────────────────────────────────────────
+
+export default function WebSettings(props: WebSettingsProps) {
+  const router = useRouter();
+  const narrow = useNarrow();
+  const { width } = useWindowDimensions();
+  const household = useHousehold();
+  const appearance = useAppearance();
+  const unfinished = useOnboardingUnfinished();
+  const [active, setActive] = useState<SectionId>('household');
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [appearanceSaved, flashAppearance] = useSavedFlash();
+  const [currencySaved, flashCurrency] = useSavedFlash();
+  const closeAccount = useCallback(() => setAccountOpen(false), []);
+
+  const banks = bankRows(props.linkedAccounts ?? []);
+  const bannerTitle = props.accountsError ? null : bankBannerTitle(banks, props.linkedAccountErrors);
+  const brokenCount = Math.max(banks.filter((b) => b.broken).length, props.linkedAccountErrors);
+  const showNav = width >= NAV_MIN_WIDTH;
+  const name = props.userName || household.userName || 'Your name';
+
+  if (props.loading) {
+    return (
+      <Page>
+        <PageHeader title="Settings" sub="Everything on one page. Changes save as you make them." />
+        <SkeletonCard rows={4} />
+        <SkeletonCard rows={3} />
+        <SkeletonCard rows={3} />
+      </Page>
+    );
+  }
+
+  return (
+    <>
+      <Page>
+        <PageHeader title="Settings" sub="Everything on one page. Changes save as you make them." />
+
+        {narrow ? (
+          <Card pad={0} style={{ overflow: 'hidden' }}>
+            <ListRow first onPress={() => setAccountOpen(true)} label={`${name}. Your account`} style={styles.profile}>
+              <Avatar name={name} size={48} />
+              <View style={styles.memberText}>
+                <Text style={[t.h2, { fontSize: 17 }]} numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text style={t.meta} numberOfLines={1}>
+                  {[props.userEmail, household.isCouple ? householdTitle(household) : null].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={web.muted} />
+            </ListRow>
+          </Card>
+        ) : null}
+
+        {bannerTitle ? (
+          <Banner
+            tone="warn"
+            icon="alert-circle-outline"
+            title={bannerTitle}
+            body={brokenCount === 1 ? 'Balances from it may be out of date until you do.' : 'Balances from them may be out of date until you do.'}
+            action="Reconnect"
+            onAction={() => router.push('/linked-accounts')}
+          />
+        ) : null}
+
+        {unfinished ? (
+          <Banner
+            tone="accent"
+            icon="flag-outline"
+            title="Finish setting up"
+            body="You left a few steps for later. Pick up where you stopped."
+            action="Continue"
+            onAction={() => router.push('/onboarding')}
+          />
+        ) : null}
+
+        <View style={styles.layout}>
+          {showNav ? (
+            <View role="navigation" aria-label="Settings sections" style={styles.nav}>
+              {SECTIONS.map((s) => {
+                const on = s.id === active;
+                return (
+                  <Pressable
+                    key={s.id}
+                    accessibilityRole="link"
+                    onPress={() => {
+                      setActive(s.id);
+                      scrollToSection(s.id);
+                    }}
+                    {...dom(on ? { 'aria-current': 'true' } : {})}
+                    style={({ hovered }: any) => [styles.navItem, on && styles.navItemOn, hovered && !on && styles.navItemHover]}
+                  >
+                    <Text style={[t.body, on ? [t.strong, { color: web.linkStrong }] : { color: web.text2 }]}>{s.label}</Text>
+                    {s.id === 'banks' && brokenCount > 0 ? (
+                      <View style={styles.navPill}>
+                        <Text style={styles.navPillText}>{brokenCount} to fix</Text>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+              <Text style={[t.micro, styles.version]}>CoupleFlow v1.0.0</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.sections}>
+            <HouseholdSection {...props} />
+
+            <Section id="banks">
+              <SectionHeader
+                title="Banks"
+                sub={
+                  props.accountsError
+                    ? undefined
+                    : banks.length === 0
+                      ? 'No banks linked yet'
+                      : `${banks.length} ${banks.length === 1 ? 'connection' : 'connections'}`
+                }
+              >
+                <Button label="Link an account" onPress={() => router.push('/linked-accounts')} />
+              </SectionHeader>
+              {props.accountsError ? (
+                <View style={styles.groupState}>
+                  <InlineError message="Could not load your bank connections." onRetry={props.onRetryAccounts} />
+                </View>
+              ) : banks.length === 0 ? (
+                <EmptyState
+                  icon="link-outline"
+                  title="No banks linked yet"
+                  body="Link a bank and its balances and transactions arrive here on their own. Each connection will be listed with its state."
+                />
+              ) : (
+                banks.map((b) => (
+                  <View key={b.id} style={styles.row}>
+                    <View aria-hidden style={[styles.dot, { backgroundColor: b.broken ? web.warnFill : web.posFill }]} />
+                    <View style={styles.rowText}>
+                      <Text style={[t.body, t.medium]}>{b.name}</Text>
+                      <Text style={[t.meta, b.broken && t.warn]}>{b.meta}</Text>
+                    </View>
+                    <Button
+                      label={b.broken ? 'Reconnect' : 'Manage'}
+                      variant="secondary"
+                      accessibilityLabel={`${b.broken ? 'Reconnect' : 'Manage'} ${b.name}`}
+                      onPress={() => router.push('/linked-accounts')}
+                    />
+                  </View>
+                ))
+              )}
+              <Text style={[t.meta, styles.footnote]}>Connections are read-only. CoupleFlow cannot move money.</Text>
+            </Section>
+
+            <Section id="budgeting">
+              <SectionHeader title="Budgeting" />
+              <LinkRow title="Categories and budget" sub="Categories, limits and rollovers" href="/settings/budget-settings" />
+              <LinkRow title="Category rules" sub="File transactions for you as they arrive" href="/settings/category-rules" />
+            </Section>
+
+            <AlertsSection />
+
+            <Section id="preferences">
+              <SectionHeader title="Preferences" />
+              <Row title="Appearance" sub="Switches straight away, no reload">
+                <SavedNote show={appearanceSaved} />
+                <SegmentedControl
+                  label="Appearance"
+                  options={APPEARANCES}
+                  value={appearance}
+                  onChange={(next) => {
+                    if (next === appearance) return;
+                    setAppearance(next);
+                    flashAppearance();
+                  }}
+                  style={styles.appearance}
+                />
+              </Row>
+              <Row title="Default currency" sub="Used for new transactions" labelId="settings-currency-label">
+                <SavedNote show={currencySaved} />
+                <Select
+                  value={props.currencyCode}
+                  labelledBy="settings-currency-label"
+                  options={CURRENCIES.map((c) => ({ value: c.code, label: `${c.name}, ${c.code}` }))}
+                  onChange={(code) => {
+                    if (code === props.currencyCode) return;
+                    props.onCurrencyChange(code);
+                    flashCurrency();
+                  }}
+                />
+              </Row>
+              <LinkRow title="Advisor memory" sub="What the advisor remembers about your goals" action="Review" href="/settings/advisor-memory" />
+            </Section>
+
+            <Section id="plan" style={styles.plan}>
+              <View style={styles.planText}>
+                <H2>{`Plan · ${props.planLabel}`}</H2>
+                <Text style={[t.body2, { marginTop: 4 }]}>
+                  {props.plus
+                    ? 'Covers you and your partner.'
+                    : 'Plus adds the full advisor, more than one bank per person, and push nudges.'}
+                </Text>
+              </View>
+              <Button
+                label={props.plus ? 'View plan' : 'See Plus'}
+                variant={props.plus ? 'secondary' : 'primary'}
+                onPress={() => router.push('/paywall')}
+              />
+            </Section>
+
+            <Section id="account">
+              <SectionHeader title="Your account" />
+              <Row title="Name and email" sub={[name, props.userEmail].filter(Boolean).join(' · ')}>
+                <Button label="Change" variant="secondary" accessibilityLabel="Change your name or email" onPress={() => setAccountOpen(true)} />
+              </Row>
+              <Row title="Password" sub="The password you sign in with">
+                <Button label="Change" variant="secondary" accessibilityLabel="Change your password" onPress={() => setAccountOpen(true)} />
+              </Row>
+              <Row title="Log out" sub="On this browser only">
+                <Button label="Log out" variant="destructive" icon="log-out-outline" onPress={props.onLogout} />
+              </Row>
+              <Row title="Delete account" sub="Removes your data. You are asked to confirm first.">
+                <Button label="Delete" variant="destructive" accessibilityLabel="Delete account" onPress={() => setAccountOpen(true)} />
+              </Row>
+            </Section>
+
+            {showNav ? null : <Text style={[t.micro, { textAlign: 'center' }]}>CoupleFlow v1.0.0</Text>}
+          </View>
+        </View>
+      </Page>
+
+      {accountOpen ? (
+        <Sheet title="Your account" onClose={closeAccount}>
+          {/* The same forms the phone's Account screen uses, deleting with its typed confirmation included. */}
+          <AccountForms
+            onProfileSaved={(profile) => {
+              props.onProfileSaved(profile);
+              refreshHousehold();
+            }}
+            onDeleted={props.onAccountDeleted}
+          />
+        </Sheet>
+      ) : null}
+    </>
+  );
+}
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: web.bg },
-  content: { paddingHorizontal: 40, paddingTop: 36, paddingBottom: 48, gap: 24, maxWidth: 1040, width: '100%', alignSelf: 'center' },
-  h1: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 34, lineHeight: 38, fontWeight: '500' },
-  h2: { color: web.text, fontFamily: DISPLAY_FONT, fontSize: 22, fontWeight: '500' },
-  intro: { color: web.textMuted, fontSize: 14, marginTop: 4 },
-  columns: { flexDirection: 'row', gap: 32, alignItems: 'flex-start' },
-  sections: { width: 200, gap: 2 },
-  section: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 12, borderRadius: 10 },
-  sectionActive: { backgroundColor: web.accentSoft },
-  sectionHover: { backgroundColor: web.surface },
-  sectionLabel: { color: web.textMuted, fontSize: 14, flex: 1 },
-  sectionLabelActive: { color: web.text, fontWeight: '500' },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: web.accent },
-  version: { color: web.textMuted, fontSize: 12, paddingHorizontal: 12, marginTop: 18 },
-  panel: { flex: 1, minWidth: 0 },
-  panelBody: { gap: 16, marginTop: 16 },
-  card: { backgroundColor: web.surface, borderWidth: 1, borderColor: web.border, borderRadius: 16, paddingHorizontal: 20, paddingVertical: 6 },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 20 },
-  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: web.accent, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: web.onAccent, fontSize: 20, fontWeight: '600' },
-  profileName: { color: web.text, fontSize: 17, fontWeight: '600' },
-  planPill: { backgroundColor: web.accentSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  planPillText: { color: web.accent, fontSize: 12, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 10 },
-  rowDivider: { borderTopWidth: 1, borderTopColor: web.border },
-  rowHover: { backgroundColor: web.surfaceRaised },
-  rowIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: web.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  rowText: { flex: 1, minWidth: 0, gap: 2 },
-  rowTitle: { color: web.text, fontSize: 14, fontWeight: '500' },
-  rowDetail: { color: web.textMuted, fontSize: 13 },
-  rowValue: { color: web.textMuted, fontSize: 13, maxWidth: 220 },
-  valueAccent: { color: web.accent, fontWeight: '600' },
-  valueNegative: { color: web.negative, fontWeight: '600' },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 20, minHeight: 60, paddingVertical: 12 },
-  button: { minHeight: 40, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: web.border, alignItems: 'center', justifyContent: 'center' },
-  buttonHover: { backgroundColor: web.surfaceRaised },
-  buttonText: { color: web.text, fontSize: 14, fontWeight: '500' },
-  primaryButton: { minHeight: 40, paddingHorizontal: 18, borderRadius: 999, backgroundColor: web.accent, alignItems: 'center', justifyContent: 'center' },
-  primaryButtonHover: { opacity: 0.92 },
-  primaryButtonText: { color: web.onAccent, fontSize: 14, fontWeight: '600' },
-  dangerButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 16, borderRadius: 10, borderWidth: 1, borderColor: web.border },
-  dangerButtonHover: { backgroundColor: '#FBEEEC' },
-  dangerButtonText: { color: web.negative, fontSize: 14, fontWeight: '500' },
+  layout: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
+  // The list stays in view while the cards scroll past it.
+  nav: { width: 200, gap: 2, position: 'sticky' as 'relative', top: 0 },
+  navItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: 10 },
+  navItemOn: { backgroundColor: web.accentSoft },
+  navItemHover: { backgroundColor: web.surface2 },
+  navPill: { paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: web.warnSoft },
+  navPillText: { color: web.warn, fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  version: { paddingHorizontal: 12, marginTop: 16 },
+  sections: { flex: 1, minWidth: 0, gap: 20 },
+
+  // Clear of the top edge when the section list scrolls a card into view.
+  sectionAnchor: { scrollMarginTop: 16 } as ViewStyle,
+  sectionCard: { paddingBottom: 8 },
+  sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 },
+  headerText: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 },
+  h3: { color: web.text2, fontSize: 13, lineHeight: 18, fontWeight: '600', paddingTop: 14, paddingBottom: 4, borderTopWidth: 1, borderTopColor: web.line },
+
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 8, paddingVertical: 12, borderTopWidth: 1, borderTopColor: web.line },
+  rowText: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: 2 },
+  rowControl: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, maxWidth: '100%' },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  appearance: { minWidth: 236 },
+
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 16, borderTopWidth: 1, borderTopColor: web.line },
+  switchRowNarrow: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
+  switchMain: { flex: 1, minWidth: 0 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  noteNarrow: { flexWrap: 'wrap', paddingBottom: 6 },
+  fold: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: web.line },
+  foldTitle: { flex: 1, minWidth: 0 },
+  footnote: { paddingVertical: 12, borderTopWidth: 1, borderTopColor: web.line },
+  more: { paddingVertical: 12, borderTopWidth: 1, borderTopColor: web.line, alignItems: 'flex-start' },
+  groupState: { paddingVertical: 12 },
+
+  members: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6, marginBottom: 16 },
+  member: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 1, borderColor: web.border, borderRadius: 10 },
+  memberPending: { borderStyle: 'dashed', borderColor: web.dash },
+  memberText: { flex: 1, minWidth: 0, gap: 2 },
+  pendingLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 2 },
+
+  plan: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, paddingBottom: 22 },
+  planText: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0 },
+  profile: { paddingVertical: 14, paddingHorizontal: 16 },
 });

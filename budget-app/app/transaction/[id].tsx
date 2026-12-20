@@ -9,6 +9,8 @@ import { Skeleton, SkeletonStack } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import SplitTransactionModal from '@/components/SplitTransactionModal';
+import WebTransactionDetail from '@/components/web/WebTransactionDetail';
+import { isWeb } from '@/utils/webLayout';
 import { fetchUserTransactions } from '@/utils/api';
 import { api } from '@/utils/apiClient';
 import { getCurrentUser } from '@/utils/storage';
@@ -99,7 +101,14 @@ function categoryIcon(name: string): React.ComponentProps<typeof Ionicons>['name
   return 'pricetag-outline';
 }
 
+/** The web page in a browser at any width, the app's own screen on a phone. */
 export default function TransactionDetail() {
+  const params = useLocalSearchParams();
+  const id = (params.id as string) || '';
+  return isWeb ? <WebTransactionDetail key={id} id={id} /> : <TransactionDetailPhone />;
+}
+
+function TransactionDetailPhone() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const transactionId = (params.id as string) || '';

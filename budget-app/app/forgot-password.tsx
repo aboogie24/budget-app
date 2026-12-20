@@ -21,14 +21,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import GradientBackground from '@/components/GradientBackground';
 import { BackButton } from '@/components/BackButton';
-import { api, ApiError } from '@/utils/apiClient';
+import { ApiError } from '@/utils/apiClient';
+import { EMAIL_PATTERN, MIN_PASSWORD, requestPasswordResetCode, resetPasswordWithCode } from '@/utils/authActions';
+import WebForgotPassword from '@/components/web/WebForgotPassword';
+import { isWeb } from '@/utils/webLayout';
 import { colors, displayFont, isPaper, onPrimary, radius, spacing } from '@/utils/design-system';
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
 type Step = 'email' | 'code' | 'done';
 
-const MIN_PASSWORD = 8;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function messageFrom(error: unknown, fallback: string): string {
   if (error instanceof ApiError && error.message) return error.message.trim();
@@ -66,7 +67,13 @@ function PrimaryButton({ label, onPress, busy }: { label: string; onPress: () =>
   );
 }
 
+// In a browser the reset page is the web one, at every width. It asks for the code and sets the
+// new password with the same functions as the screen below (utils/authActions).
 export default function ForgotPasswordScreen() {
+  return isWeb ? <WebForgotPassword /> : <ForgotPasswordScreenPhone />;
+}
+
+function ForgotPasswordScreenPhone() {
   const router = useRouter();
 
   const [step, setStep] = useState<Step>('email');
@@ -85,7 +92,7 @@ export default function ForgotPasswordScreen() {
       return false;
     }
     try {
-      await api.post('/users/password/forgot', { email: trimmed });
+      await requestPasswordResetCode(trimmed);
       return true;
     } catch (e) {
       setNotice({ kind: 'error', text: messageFrom(e, "Couldn't send a code. Try again.") });
@@ -125,11 +132,7 @@ export default function ForgotPasswordScreen() {
     setBusy(true);
     setNotice(null);
     try {
-      await api.post('/users/password/reset', {
-        email: email.trim(),
-        code: code.trim(),
-        new_password: newPassword,
-      });
+      await resetPasswordWithCode(email, code, newPassword);
       setNewPassword('');
       setRepeatPassword('');
       setCode('');

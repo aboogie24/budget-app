@@ -52,9 +52,20 @@ import { styles } from './onboardingStyles';
 
 const FADE_MS = 150;
 
-export default function OnboardingWizard() {
+export type OnboardingWizardOptions = {
+  /** The step to open on. The browser skips the phone's welcome step (0). */
+  initialStep?: number;
+  /** Change step at once: the web shell runs its own CSS cross-fade. */
+  instant?: boolean;
+};
+
+/**
+ * The wizard's state, validation, API calls and completion handling. The phone wizard below
+ * and the browser's components/web/WebOnboarding.tsx both render from this one hook.
+ */
+export function useOnboardingWizard(opts: OnboardingWizardOptions = {}) {
   const router = useRouter();
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(opts.initialStep ?? 0);
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
   const [booting, setBooting] = useState(true);
@@ -89,6 +100,7 @@ export default function OnboardingWizard() {
   const [budgetNeedOne, setBudgetNeedOne] = useState(false);
   const [budgetsSkipped, setBudgetsSkipped] = useState(false);
   const [incomeCreated, setIncomeCreated] = useState(false);
+  const [budgetsCreated, setBudgetsCreated] = useState(false);
 
   const [showProviders, setShowProviders] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState<BankProvider | null>(null);
@@ -131,7 +143,7 @@ export default function OnboardingWizard() {
   }, []);
 
   const animateTransition = (nextStep: number) => {
-    if (reduceMotion.current) {
+    if (opts.instant || reduceMotion.current) {
       setCurrentStep(nextStep);
       return;
     }
@@ -304,7 +316,7 @@ export default function OnboardingWizard() {
     setJoinMode('enter_code');
   };
 
-  const handleHouseholdContinue = async () => {
+  const createHousehold = async (email: string) => {
     setInviteError(false);
     setHhCreateError(false);
     setHhBusy(true);
@@ -314,7 +326,7 @@ export default function OnboardingWizard() {
       const result = await ensureHouseholdAlways({
         userId: user.id,
         fullName: user.full_name || user.name,
-        partnerEmail,
+        partnerEmail: email,
       });
       if (!result.household_id) throw new Error('No household_id');
       setHhReady(true);
@@ -335,6 +347,11 @@ export default function OnboardingWizard() {
     }
   };
 
+  const handleHouseholdContinue = () => createHousehold(partnerEmail);
+
+  /** "Invite later": the household is still created, but no invite goes out. */
+  const handleHouseholdWithoutInvite = () => createHousehold('');
+
   const continueAfterInviteError = () => {
     if (!hhReady) return;
     setInviteError(false);
@@ -343,6 +360,11 @@ export default function OnboardingWizard() {
 
   const toggleExpense = (id: string) => {
     setExpenses((prev) => prev.map((e) => (e.id === id ? { ...e, on: !e.on } : e)));
+    setBudgetNeedOne(false);
+  };
+
+  const setExpenseAmount = (id: string, amount: number) => {
+    setExpenses((prev) => prev.map((e) => (e.id === id ? { ...e, amount } : e)));
     setBudgetNeedOne(false);
   };
 
@@ -363,6 +385,7 @@ export default function OnboardingWizard() {
         income,
       });
       setBudgetsSkipped(false);
+      setBudgetsCreated(true);
       setIncomeCreated(!!(income && parseFloat(income) > 0));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setTimeout(() => goNext(), 400);
@@ -446,55 +469,6 @@ export default function OnboardingWizard() {
     hasIncome: !budgetsSkipped && incomeCreated,
   });
 
-  const stepMeta = [
-    { title: 'Welcome', showBack: false, skippable: false },
-    { title: 'Join or start', showBack: true, skippable: false },
-    { title: 'Your household', showBack: true, skippable: true },
-    { title: 'Set up your budget', showBack: true, skippable: true },
-    { title: 'Connect accounts', showBack: true, skippable: true },
-    { title: 'Your CoupleFlow Journey', showBack: true, skippable: false },
-  ];
-  const meta = stepMeta[currentStep] || stepMeta[0];
-
-  const renderNoSession = () => (
-    <View style={styles.centerCard}>
-      <Ionicons name="information-circle" size={48} color={colors.info} />
-      <Text style={styles.centerTitle}>Let's get you signed in</Text>
-      <Text style={styles.centerBody}>You'll need an account to set up CoupleFlow.</Text>
-      <View style={styles.centerCtaWrap}>
-        <OnboardingPrimaryCta label="Sign in" onPress={() => router.replace('/login')} />
-      </View>
-    </View>
-  );
-
-  const renderSkeleton = () => (
-    <View style={styles.stepContent}>
-      <Skeleton width={140} height={18} style={{ marginBottom: spacing.xl }} />
-      <View style={styles.glassCard}>
-        <Skeleton width="60%" height={16} style={{ marginBottom: spacing.sm }} />
-        <Skeleton width="40%" height={12} style={{ marginBottom: spacing.lg }} />
-        <Skeleton width="100%" height={44} borderRadius={radius.md} />
-      </View>
-      <Skeleton width="100%" height={52} borderRadius={radius.lg} style={{ marginTop: spacing.md }} />
-    </View>
-  );
-
-  const onHeaderSkip = () => {
-    if (currentStep === 2) {
-      handleHouseholdContinue();
-      return;
-    }
-    if (currentStep === 3) {
-      handleSkipBudgets();
-      return;
-    }
-    if (currentStep === 4) {
-      handleConnectLater();
-      return;
-    }
-    goNext();
-  };
-
   const stepProps = {
     step: currentStep,
     goNext,
@@ -545,6 +519,80 @@ export default function OnboardingWizard() {
     handleComplete,
   };
 
+  return {
+    stepProps,
+    currentStep,
+    booting,
+    noSession,
+    reduceMotion,
+    fadeAnim,
+    goBack,
+    joinedViaInvite,
+    incomeCreated,
+    budgetsCreated,
+    edgeVisible,
+    edgeMessage,
+    closeEdge: () => setEdgeVisible(false),
+    handleHouseholdWithoutInvite,
+    setExpenseAmount,
+  };
+}
+
+export default function OnboardingWizard() {
+  const router = useRouter();
+  const wizard = useOnboardingWizard();
+  const { stepProps, currentStep, booting, noSession, reduceMotion, fadeAnim, goBack, edgeVisible, edgeMessage } = wizard;
+  const { goNext, handleHouseholdContinue, handleSkipBudgets, handleConnectLater } = stepProps;
+
+  const stepMeta = [
+    { title: 'Welcome', showBack: false, skippable: false },
+    { title: 'Join or start', showBack: true, skippable: false },
+    { title: 'Your household', showBack: true, skippable: true },
+    { title: 'Set up your budget', showBack: true, skippable: true },
+    { title: 'Connect accounts', showBack: true, skippable: true },
+    { title: 'Your CoupleFlow Journey', showBack: true, skippable: false },
+  ];
+  const meta = stepMeta[currentStep] || stepMeta[0];
+
+  const renderNoSession = () => (
+    <View style={styles.centerCard}>
+      <Ionicons name="information-circle" size={48} color={colors.info} />
+      <Text style={styles.centerTitle}>Let's get you signed in</Text>
+      <Text style={styles.centerBody}>You'll need an account to set up CoupleFlow.</Text>
+      <View style={styles.centerCtaWrap}>
+        <OnboardingPrimaryCta label="Sign in" onPress={() => router.replace('/login')} />
+      </View>
+    </View>
+  );
+
+  const renderSkeleton = () => (
+    <View style={styles.stepContent}>
+      <Skeleton width={140} height={18} style={{ marginBottom: spacing.xl }} />
+      <View style={styles.glassCard}>
+        <Skeleton width="60%" height={16} style={{ marginBottom: spacing.sm }} />
+        <Skeleton width="40%" height={12} style={{ marginBottom: spacing.lg }} />
+        <Skeleton width="100%" height={44} borderRadius={radius.md} />
+      </View>
+      <Skeleton width="100%" height={52} borderRadius={radius.lg} style={{ marginTop: spacing.md }} />
+    </View>
+  );
+
+  const onHeaderSkip = () => {
+    if (currentStep === 2) {
+      handleHouseholdContinue();
+      return;
+    }
+    if (currentStep === 3) {
+      handleSkipBudgets();
+      return;
+    }
+    if (currentStep === 4) {
+      handleConnectLater();
+      return;
+    }
+    goNext();
+  };
+
   const scrollBody = (
     <ScrollView
       contentContainerStyle={styles.scrollContent}
@@ -591,7 +639,7 @@ export default function OnboardingWizard() {
         <InviteEdgeSheet
           visible={edgeVisible}
           message={edgeMessage}
-          onClose={() => setEdgeVisible(false)}
+          onClose={wizard.closeEdge}
         />
       </SafeAreaView>
     </GradientBackground>

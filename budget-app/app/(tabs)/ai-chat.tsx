@@ -21,6 +21,8 @@ import GradientBackground from '../../components/GradientBackground';
 import Markdown from 'react-native-markdown-display';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { atAiCap, aiCapCopy, isPlus, parseEntitlementErrorCode } from '@/utils/entitlements';
+import WebAdvisor from '@/components/web/WebAdvisor';
+import { isWeb } from '@/utils/webLayout';
 
 // ─── Types ─────────────────────────────────────────────────────
 
@@ -99,7 +101,7 @@ const MessageBubble = React.memo(function MessageBubble({ item }: { item: Messag
 
 // ─── Component ─────────────────────────────────────────────────
 
-export default function AIChatScreen() {
+function AIChatScreenPhone() {
   const router = useRouter();
   const { entitlements, plan, refresh: refreshEntitlements } = useEntitlements();
   // Soft Free-cap UI only — Plus soft ceiling must not show Free/Subscribe chrome (critic C032).
@@ -771,6 +773,11 @@ export default function AIChatScreen() {
       </SafeAreaView>
     </GradientBackground>
   );
+}
+
+// A browser gets the web Advisor at every width; the phone screen above is unchanged.
+export default function AIChatScreen() {
+  return isWeb ? <WebAdvisor /> : <AIChatScreenPhone />;
 }
 
 // ─── Styles ────────────────────────────────────────────────────

@@ -1,4 +1,3 @@
-import { sessionToStore } from '@/utils/session';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import DismissKeyboard from '@/components/DismissKeyboard';
 import {
@@ -17,14 +16,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { v4 as uuidv4 } from 'uuid';
-import 'react-native-get-random-values';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Google from 'expo-auth-session/providers/google';
 import { appleSignInSupported, isAppleSignInAvailable, signInWithApple } from '@/utils/appleSignIn';
-import Constants from 'expo-constants';
-import { api } from '@/utils/apiClient';
+import {
+  GOOGLE_CLIENT_IDS,
+  registerAndSignIn,
+  signInWithAppleCredential,
+  signInWithGoogleToken,
+} from '@/utils/authActions';
+import WebCreateAccount from '@/components/web/WebCreateAccount';
+import { isWeb } from '@/utils/webLayout';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
 import GradientBackground from '@/components/GradientBackground';
 import { BackButton } from '@/components/BackButton';
@@ -39,11 +41,6 @@ import {
   onPrimary,
 } from '@/utils/design-system';
 
-const GOOGLE_CLIENT_IDS = {
-  iosClientId: Constants.expoConfig?.extra?.GOOGLE_IOS_CLIENT_ID ?? '',
-  androidClientId: Constants.expoConfig?.extra?.GOOGLE_ANDROID_CLIENT_ID ?? '',
-  webClientId: Constants.expoConfig?.extra?.GOOGLE_WEB_CLIENT_ID ?? '',
-};
 
 // Brand pink — the one sanctioned literal not present in design-system.ts.
 // Both auth screens use it for the heart + "Flow" lockup. Kept as a single
@@ -171,7 +168,13 @@ const RegisterField = React.forwardRef<TextInput, RegisterFieldProps>(function R
   );
 });
 
+// In a browser the create-account page is the web one, at every width. It registers with the
+// same functions as the screen below (utils/authActions).
 export default function RegisterScreen() {
+  return isWeb ? <WebCreateAccount /> : <RegisterScreenPhone />;
+}
+
+function RegisterScreenPhone() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -182,7 +185,6 @@ export default function RegisterScreen() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [banner, setBanner] = useState<BannerError>(null);
   const router = useRouter();
-  const API_URL = api.getBaseUrl();
 
   const strength = useMemo(() => getPasswordStrength(password), [password]);
   const passwordsMatch = password === confirmPassword;
@@ -240,49 +242,24 @@ export default function RegisterScreen() {
     }
     if (!validate()) return;
 
-    const id = uuidv4();
-
     try {
       setSubmitting(true);
-      const response = await fetch(`${API_URL}/users/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, full_name: fullName, email, password }),
-      });
+      const outcome = await registerAndSignIn({ fullName, email, password });
 
-      let errorText = !response.ok ? await response.text() : null;
-      // A web page as the answer means the request never reached the API (the app
-      // is pointed at the wrong address); show that instead of the page's source.
-      if (errorText && /^\s*<(!doctype|html)/i.test(errorText)) {
-        errorText = "Can't reach the CoupleFlow server. Please try again later.";
-      }
-      if (!response.ok) {
+      if (outcome.status === 'rejected') {
         errorHaptic();
-        setBanner({ title: 'Registration failed', message: errorText || 'Please try again.' });
-        Alert.alert('Registration failed', errorText || 'Please try again.');
+        setBanner({ title: 'Registration failed', message: outcome.message });
+        Alert.alert('Registration failed', outcome.message);
         setSubmitting(false);
         return;
       }
 
-      const data = await response.json();
-      const user = data?.user ?? { email, id, isFirstLogin: true };
-
-      // Auto-login
-      const loginRes = await fetch(`${API_URL}/users/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ email, password }),
-      });
-      if (!loginRes.ok) {
+      if (outcome.status === 'login-needed') {
         Alert.alert('Login needed', 'Registered successfully. Please log in.');
         router.replace('/login');
         setSubmitting(false);
         return;
       }
-      const loginData = await loginRes.json();
-      const session = sessionToStore((loginData.user || user), loginData.token);
-      await AsyncStorage.setItem('budgetAppSession', JSON.stringify(session));
 
       successHaptic();
       router.replace('/onboarding');
@@ -296,34 +273,19 @@ export default function RegisterScreen() {
     }
   };
 
-  // Shared helper: save session and navigate after OAuth success
-  const completeOAuthLogin = async (data: any) => {
-    const user = data.user;
-    const session = sessionToStore(user, data.token);
-    await AsyncStorage.setItem('budgetAppSession', JSON.stringify(session));
-    successHaptic();
-    router.replace(user.onboarding_complete ? '/(tabs)/dashboard' : '/onboarding');
-  };
-
   // Google: send ID token to our backend
   const handleGoogleToken = async (idToken: string) => {
     if (submitting) return;
     try {
       setSubmitting(true);
-      const response = await fetch(`${API_URL}/users/oauth/google`, {
-        credentials: 'include',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_token: idToken }),
-      });
-      if (!response.ok) {
-        const errorText = await response.text().catch(() => '');
+      const outcome = await signInWithGoogleToken(idToken);
+      if (!outcome.ok) {
         errorHaptic();
-        Alert.alert('Google Sign-In failed', errorText || 'Please try again.');
+        Alert.alert('Google Sign-In failed', outcome.errorText || 'Please try again.');
         return;
       }
-      const data = await response.json();
-      await completeOAuthLogin(data);
+      successHaptic();
+      router.replace(outcome.next);
     } catch (err) {
       console.error('Google OAuth error:', err);
       errorHaptic();
@@ -344,24 +306,14 @@ export default function RegisterScreen() {
       setSubmitting(true);
       const credential = await signInWithApple();
 
-      const response = await fetch(`${API_URL}/users/oauth/apple`, {
-        credentials: 'include',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          identity_token: credential.identityToken,
-          email: credential.email,
-          full_name: credential.fullName,
-        }),
-      });
-      if (!response.ok) {
-        const errorText = await response.text().catch(() => '');
+      const outcome = await signInWithAppleCredential(credential);
+      if (!outcome.ok) {
         errorHaptic();
-        Alert.alert('Apple Sign-In failed', errorText || 'Please try again.');
+        Alert.alert('Apple Sign-In failed', outcome.errorText || 'Please try again.');
         return;
       }
-      const data = await response.json();
-      await completeOAuthLogin(data);
+      successHaptic();
+      router.replace(outcome.next);
     } catch (err: any) {
       if (err?.code === 'ERR_REQUEST_CANCELED') return; // user cancelled
       console.error('Apple OAuth error:', err);

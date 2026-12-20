@@ -1,5 +1,5 @@
 import WebTransactions from '@/components/web/WebTransactions';
-import { useIsWideWeb } from '@/utils/webLayout';
+import { isWeb } from '@/utils/webLayout';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -1151,9 +1151,8 @@ const styles = StyleSheet.create({
   },
 });
 
-/** The table in a wide browser window, the app's own list everywhere else. */
+/** The web page in a browser at any width, the app's own list on a phone. */
 export default function TransactionList() {
-  const wideWeb = useIsWideWeb();
-  const params = useLocalSearchParams<{ category_id?: string; date?: string }>();
-  return wideWeb ? <WebTransactions categoryId={params.category_id} date={params.date} /> : <TransactionListPhone />;
+  const params = useLocalSearchParams<{ category_id?: string; date?: string; q?: string }>();
+  return isWeb ? <WebTransactions key={params.q ?? ''} categoryId={params.category_id} date={params.date} initialQuery={params.q} /> : <TransactionListPhone />;
 }
