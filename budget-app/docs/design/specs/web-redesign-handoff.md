@@ -1,6 +1,7 @@
 # Handoff spec: CoupleFlow web redesign
 
-Design canvas: https://claude.ai/artifact/HibingGWgqavJEFeFYNuRd (private to the owner; 42 artboards).
+Design canvas: https://claude.ai/artifact/HibingGWgqavJEFeFYNuRd (private to the owner; 42 artboards when this was written, 117 now).
+The native app (iPhone 18, Android, iPhone Duo) is covered in [native-redesign-handoff.md](./native-redesign-handoff.md).
 Written 2026-12-20. Scope: the wide-web front end (`components/web/*`, `utils/webLayout.ts`) and its phone-width layout.
 
 **How to read this.** Measurements, colours and copy marked *as drawn* are taken from the mocks. Anything marked **proposed** was not drawn (hover, motion, loading, errors, limits) and is a recommendation to confirm before building. Sample figures in the mocks are illustrative.
