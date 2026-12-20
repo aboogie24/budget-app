@@ -1553,7 +1553,7 @@ function BudgetScreenPhone() {
               onPress={() => router.push('/settings/budget-settings' as any)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
-              accessibilityLabel="Budget settings"
+              accessibilityLabel="Categories and budget"
               style={styles.iconBtn}
             >
               <Ionicons name="settings-outline" size={16} color={colors.textMuted} />
