@@ -151,7 +151,7 @@ Keyboards in the mocks are approximations; the system draws the real ones.
 - Setup progress exposes "Step 3 of 6, Banks"; the Duo step list marks the current step.
 - Status never by colour alone: bank dots, budget states and the over-budget warning all carry text.
 - Focus order follows reading order within a pane, leading pane before trailing pane, strip last.
-- Text contrast follows the web tokens, which were chosen for 4.5:1 body text in both themes.
+- Text contrast was not measured, on web or native. Check body text against 4.5:1 in both themes before building.
 
 ## 9. Implementation notes for this codebase
 
