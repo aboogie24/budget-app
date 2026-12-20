@@ -1,5 +1,4 @@
 // app/login.tsx
-import { sessionToStore } from '@/utils/session';
 import React, { useState, useEffect, useRef } from 'react';
 import DismissKeyboard from '@/components/DismissKeyboard';
 import {
@@ -17,11 +16,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Google from 'expo-auth-session/providers/google';
 import { appleSignInSupported, isAppleSignInAvailable, signInWithApple } from '@/utils/appleSignIn';
-import Constants from 'expo-constants';
-import { api } from '@/utils/apiClient';
+import {
+  GOOGLE_CLIENT_IDS,
+  nextRouteFor,
+  signInWithAppleCredential,
+  signInWithGoogleToken,
+  signInWithPassword,
+} from '@/utils/authActions';
+import WebSignIn from '@/components/web/WebSignIn';
+import { isWeb } from '@/utils/webLayout';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
 import { findUserSession } from '@/utils/storage';
 import GradientBackground from '@/components/GradientBackground';
@@ -37,11 +42,6 @@ import {
 } from '@/utils/design-system';
 import { narrowColumn } from '@/utils/wideLayout';
 
-const GOOGLE_CLIENT_IDS = {
-  iosClientId: Constants.expoConfig?.extra?.GOOGLE_IOS_CLIENT_ID ?? '',
-  androidClientId: Constants.expoConfig?.extra?.GOOGLE_ANDROID_CLIENT_ID ?? '',
-  webClientId: Constants.expoConfig?.extra?.GOOGLE_WEB_CLIENT_ID ?? '',
-};
 
 // ─── Error surface taxonomy (spec §4d) ───
 type LoginErrorKind = 'credentials' | 'network' | 'oauth' | null;
@@ -237,9 +237,14 @@ function LoginOAuthButton({
   );
 }
 
+// In a browser the sign-in page is the web one, at every width. It signs in with the same
+// functions as the screen below (utils/authActions).
 export default function LoginScreen() {
+  return isWeb ? <WebSignIn /> : <LoginScreenPhone />;
+}
+
+function LoginScreenPhone() {
   const router = useRouter();
-  const API_URL = api.getBaseUrl();
 
   const passwordRef = useRef<TextInput>(null);
   const [email, setEmail] = useState('');
@@ -255,11 +260,7 @@ export default function LoginScreen() {
     const checkIfLoggedIn = async () => {
       const user = await findUserSession();
       if (user) {
-        if (user.onboarding_complete) {
-          router.replace('/(tabs)/dashboard');
-        } else {
-          router.replace('/onboarding');
-        }
+        router.replace(nextRouteFor(user));
       }
     };
     checkIfLoggedIn();
@@ -282,14 +283,6 @@ export default function LoginScreen() {
     if (error) setError(null);
   };
 
-  const completeOAuthLogin = async (data: any) => {
-    const user = data.user;
-    const session = sessionToStore(user, data.token);
-    await AsyncStorage.setItem('budgetAppSession', JSON.stringify(session));
-    successHaptic();
-    router.replace(user.onboarding_complete ? '/(tabs)/dashboard' : '/onboarding');
-  };
-
   // typedPassword is what the password field holds when Return is pressed there. Return can arrive
   // before the last keystroke has reached `password`, which sent the password one letter short.
   const handleLogin = async (typedPassword?: unknown) => {
@@ -299,25 +292,14 @@ export default function LoginScreen() {
     setError(null);
     try {
       setSubmitting(true);
-      const response = await fetch(`${API_URL}/users/login`, {
-        credentials: 'include',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-
-      if (!response.ok) {
+      const outcome = await signInWithPassword(email, password);
+      if (!outcome.ok) {
         errorHaptic();
         setError(AUTH_ERRORS.credentials);
         return;
       }
-
-      const data = await response.json();
-      const user = data.user;
-      const session = sessionToStore(user, data.token);
-      await AsyncStorage.setItem('budgetAppSession', JSON.stringify(session));
       successHaptic();
-      router.replace(user.onboarding_complete ? '/(tabs)/dashboard' : '/onboarding');
+      router.replace(outcome.next);
     } catch (err) {
       console.error('Login error:', err);
       errorHaptic();
@@ -332,18 +314,14 @@ export default function LoginScreen() {
     setError(null);
     try {
       setSubmitting(true);
-      const response = await fetch(`${API_URL}/users/oauth/google`, {
-        credentials: 'include',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_token: idToken }),
-      });
-      if (!response.ok) {
+      const outcome = await signInWithGoogleToken(idToken);
+      if (!outcome.ok) {
         errorHaptic();
         setError(AUTH_ERRORS.oauth);
         return;
       }
-      await completeOAuthLogin(await response.json());
+      successHaptic();
+      router.replace(outcome.next);
     } catch (err) {
       console.error('Google OAuth error:', err);
       errorHaptic();
@@ -364,22 +342,14 @@ export default function LoginScreen() {
       }
       setSubmitting(true);
       const credential = await signInWithApple();
-      const response = await fetch(`${API_URL}/users/oauth/apple`, {
-        credentials: 'include',
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          identity_token: credential.identityToken,
-          email: credential.email,
-          full_name: credential.fullName,
-        }),
-      });
-      if (!response.ok) {
+      const outcome = await signInWithAppleCredential(credential);
+      if (!outcome.ok) {
         errorHaptic();
         setError({ ...AUTH_ERRORS.oauth, message: "Apple Sign-In didn't work. Try again or use email." });
         return;
       }
-      await completeOAuthLogin(await response.json());
+      successHaptic();
+      router.replace(outcome.next);
     } catch (err: any) {
       if (err?.code === 'ERR_REQUEST_CANCELED') return;
       console.error('Apple OAuth error:', err);

@@ -58,6 +58,90 @@ describe('budgetRows', () => {
   });
 });
 
+describe('budgetRows with the summary as the API sends it', () => {
+  const nested = [
+    { id: 'food', name: 'Food', subcategories: [{ id: 'groc', name: 'Groceries' }, { id: 'out', name: 'Eating out' }] },
+    { id: 'home', name: 'Home' },
+    { id: 'fun', name: 'Fun' },
+  ];
+
+  it('keeps bills apart: after the budgets, never close, and not editable as a budget', () => {
+    const rows = budgetRows(
+      {
+        budgets: [
+          { id: 'b1', name: 'Fun', type: 'expense', budgeted: 100, spent: 20, category_id: 'fun', categories: [{ id: 'fun', name: 'Fun' }] },
+          { id: 'bill-9', name: 'Rent', type: 'expense', budgeted: 1100, spent: 1100, source: 'bill', categories: [{ id: 'home', name: 'Home' }] },
+        ],
+        spent_by_category: { fun: 20, home: 1130 },
+      },
+      nested,
+    );
+    expect(rows.map((r) => [r.name, r.isBill, r.state])).toEqual([
+      ['Fun', false, 'ok'],
+      ['Rent', true, 'ok'],
+      ['Home', false, 'unbudgeted'],
+    ]);
+    // Only the part of Home that the bill did not pay is spending without a plan.
+    expect(rows[2].spent).toBe(30);
+  });
+
+  it('sits a starter budget with no category on the category of the same name', () => {
+    const [row] = budgetRows({ budgets: [{ id: 's1', name: 'groceries', type: 'expense', budgeted: 400, spent: 0, categories: [] }], spent_by_category: { groc: 120, food: 120 } }, nested);
+    expect(row).toMatchObject({ key: 's1', categoryId: 'groc', name: 'Groceries', spent: 120, remaining: 280, budgetId: 's1' });
+  });
+
+  it('does not list a parent again for spending that is on its subcategories', () => {
+    const rows = budgetRows(
+      { budgets: [{ id: 'b', name: 'Groceries', budgeted: 300, spent: 100, category_id: 'groc' }], spent_by_category: { groc: 100, out: 40, food: 150 } },
+      nested,
+    );
+    expect(rows.filter((r) => !r.budgetId).map((r) => [r.name, r.spent])).toEqual([
+      ['Eating out', 40],
+      ['Food', 10],
+    ]);
+  });
+
+  it('leaves subcategories to a budget on their parent', () => {
+    const rows = budgetRows({ budgets: [{ id: 'b', name: 'Food', budgeted: 500, spent: 140, category_id: 'food' }], spent_by_category: { groc: 100, out: 40, food: 140 } }, nested);
+    expect(rows).toHaveLength(1);
+  });
+
+  it("counts one person's spending when it is given, and leaves a weekly budget's amount alone", () => {
+    const rows = budgetRows(
+      {
+        budgets: [
+          { id: 'b1', name: 'Fun', budgeted: 100, spent: 95, category_id: 'fun', frequency: 'weekly', is_shared: false },
+          { id: 'bill-1', name: 'Rent', budgeted: 1100, spent: 1100, source: 'bill', categories: [{ id: 'home', name: 'Home' }] },
+        ],
+        spent_by_category: { fun: 95, home: 1100, groc: 60, food: 60 },
+      },
+      nested,
+      { fun: 30, groc: 10, food: 10 },
+    );
+    expect(rows[0]).toMatchObject({ spent: 30, pct: 30, state: 'ok', monthly: false, shared: false });
+    expect(rows[1]).toMatchObject({ name: 'Rent', spent: 1100 });
+    expect(rows.slice(2).map((r) => [r.name, r.spent])).toEqual([['Groceries', 10]]);
+  });
+
+  it('gives the per cent used without a cap, and warns from 90%', () => {
+    const rows = budgetRows(
+      {
+        budgets: [
+          { id: 'a', name: 'Fun', budgeted: 200, spent: 238, category_id: 'fun' },
+          { id: 'b', name: 'Home', budgeted: 100, spent: 90, category_id: 'home' },
+          { id: 'c', name: 'Food', budgeted: 100, spent: 89, category_id: 'food' },
+        ],
+      },
+      nested,
+    );
+    expect(rows.map((r) => [r.pct, r.state])).toEqual([
+      [119, 'over'],
+      [90, 'close'],
+      [89, 'ok'],
+    ]);
+  });
+});
+
 describe('parseBudgetAmount', () => {
   it('reads plain and formatted amounts', () => {
     expect(parseBudgetAmount('600')).toBe(600);

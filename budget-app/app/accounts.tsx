@@ -10,7 +10,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   fetchAccountBalances,
@@ -25,6 +25,9 @@ import { colors, spacing, radius, typography, glassEffects, gradients, onPrimary
 import { LinearGradient } from 'expo-linear-gradient';
 import { AccountsHero } from '@/components/accounts-Hero';
 import { AccountRow, type AccountType } from '@/components/accounts-AccountRow';
+import { isWeb } from '@/utils/webLayout';
+import WebAccounts from '@/components/web/WebAccounts';
+import WebAccountDetail from '@/components/web/WebAccountDetail';
 
 type Account = {
   id: string;
@@ -179,7 +182,17 @@ const AccountSectionCard = ({
   );
 };
 
+// In a browser the web pages are used at every width; /accounts?account=<id> is one account.
+function AccountsWeb() {
+  const { account } = useLocalSearchParams<{ account?: string }>();
+  return account ? <WebAccountDetail accountId={account} /> : <WebAccounts />;
+}
+
 export default function AccountsScreen() {
+  return isWeb ? <AccountsWeb /> : <AccountsScreenPhone />;
+}
+
+function AccountsScreenPhone() {
   const router = useRouter();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);

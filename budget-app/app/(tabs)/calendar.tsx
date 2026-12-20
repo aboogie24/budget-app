@@ -17,6 +17,8 @@ import { Skeleton } from '@/components/Skeleton';
 import { colors, spacing, radius, typography, glassEffects } from '@/utils/design-system';
 import { SplitPanes } from '@/components/layout/SplitPanes';
 import { useIsWidePhone } from '@/utils/wideLayout';
+import WebBills from '@/components/web/WebBills';
+import { isWeb } from '@/utils/webLayout';
 
 // ── Types ──
 
@@ -209,7 +211,12 @@ const SummaryColumn = ({
 
 // ── Main Screen ──
 
+// In a browser the calendar is part of the web "Bills and calendar" page; the phone screen below is unchanged.
 export default function CalendarScreen() {
+  return isWeb ? <WebBills /> : <CalendarScreenPhone />;
+}
+
+function CalendarScreenPhone() {
   const router = useRouter();
   const today = useMemo(() => toKey(new Date()), []);
 

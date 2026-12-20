@@ -34,14 +34,50 @@ import {
   gradients,
 } from '@/utils/design-system';
 import { FormChips } from '@/components/form';
+import WebAddTransaction from '@/components/web/WebAddTransaction';
+import { isWeb } from '@/utils/webLayout';
 
-const FREQUENCY_OPTIONS = [
+export const FREQUENCY_OPTIONS = [
   { value: 'one-time', label: 'One-time' },
   { value: 'weekly', label: 'Weekly' },
   { value: 'biweekly', label: 'Biweekly' },
   { value: 'monthly', label: 'Monthly' },
 ];
-type TxType = 'income' | 'expense';
+export type TxType = 'income' | 'expense';
+
+/** A due day is asked for, and saved, only for a monthly expense. */
+export function needsDueDay(type: TxType, frequency: string): boolean {
+  return type === 'expense' && frequency === 'monthly';
+}
+
+/**
+ * The body of POST /auth/transactions for a new entry. The phone screen and the web screen
+ * both save through this, so the two cannot drift apart.
+ */
+export function buildTransactionPayload(input: {
+  userId: string;
+  type: TxType;
+  amount: string;
+  category: { id: string; name: string };
+  note: string;
+  frequency: string;
+  dueDay: string;
+  /** When the entry is dated; now if left out. */
+  date?: string;
+}) {
+  return {
+    id: uuidv4(),
+    user_id: input.userId,
+    type: input.type,
+    amount: parseFloat(input.amount),
+    category_id: input.category.id,
+    category_name: input.category.name,
+    note: input.note,
+    date: input.date ?? new Date().toISOString(),
+    frequency: input.frequency,
+    due_day: needsDueDay(input.type, input.frequency) ? parseInt(input.dueDay, 10) : null,
+  };
+}
 
 /**
  * Add Transaction — redesigned onto the CoupleFlow design system.
@@ -54,7 +90,7 @@ type TxType = 'income' | 'expense';
  * blocking Alert.alert modals. The POST payload, haptics, uuid, and navigation
  * contract are preserved exactly.
  */
-export default function AddTransactionScreen() {
+function AddTransactionPhone() {
   const params = useLocalSearchParams();
   const initialType: TxType = (params.type as string) === 'income' ? 'income' : 'expense';
   const router = useRouter();
@@ -138,7 +174,7 @@ export default function AddTransactionScreen() {
   }, [type, reduceMotion, tintAnim]);
 
   // ── Due-day reveal (conditional field) ──
-  const showDueDay = type === 'expense' && frequency === 'monthly';
+  const showDueDay = needsDueDay(type, frequency);
   const dueAnim = useRef(new Animated.Value(showDueDay ? 1 : 0)).current;
   useEffect(() => {
     const to = showDueDay ? 1 : 0;
@@ -187,18 +223,15 @@ export default function AddTransactionScreen() {
       return;
     }
 
-    const transaction = {
-      id: uuidv4(),
-      user_id: currentUser.id,
+    const transaction = buildTransactionPayload({
+      userId: currentUser.id,
       type,
-      amount: parseFloat(amount),
-      category_id: selectedCategory!.id,
-      category_name: selectedCategory!.name,
+      amount,
+      category: selectedCategory!,
       note,
-      date: new Date().toISOString(),
       frequency,
-      due_day: frequency === 'monthly' && type === 'expense' ? parseInt(dueDay, 10) : null,
-    };
+      dueDay,
+    });
 
     setSaving(true);
     try {
@@ -452,6 +485,11 @@ export default function AddTransactionScreen() {
       ) : null}
     </GradientBackground>
   );
+}
+
+/** The web page in a browser at any width, the app's own form on a phone. */
+export default function AddTransactionScreen() {
+  return isWeb ? <WebAddTransaction /> : <AddTransactionPhone />;
 }
 
 // ── Sub-components ──

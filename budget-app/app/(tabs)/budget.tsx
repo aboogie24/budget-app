@@ -1,5 +1,5 @@
 import WebBudgets from '@/components/web/WebBudgets';
-import { useIsWideWeb } from '@/utils/webLayout';
+import { isWeb } from '@/utils/webLayout';
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { budgetSaveErrorMessage, parseBudgetAmount } from '@/utils/budgetAmount';
 import { placeBudgets } from '@/utils/budgetRows';
@@ -2079,7 +2079,7 @@ const styles = StyleSheet.create({
   },
 });
 
-/** The budgets table in a wide browser window, the app's own screen everywhere else. */
+/** The web Budgets page in a browser at any width, the app's own screen on a phone. */
 export default function BudgetScreen() {
-  return useIsWideWeb() ? <WebBudgets /> : <BudgetScreenPhone />;
+  return isWeb ? <WebBudgets /> : <BudgetScreenPhone />;
 }

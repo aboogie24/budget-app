@@ -41,6 +41,7 @@ export default function AppLayout() {
       pathname?.startsWith('/login') ||
       pathname?.startsWith('/register') ||
       pathname?.startsWith('/forgot-password') ||
+      pathname?.startsWith('/join') ||
       pathname?.startsWith('/onboarding') ||
       pathname?.startsWith('/household-setup');
 

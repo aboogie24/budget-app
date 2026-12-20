@@ -14,8 +14,9 @@ import { CURRENCIES, Currency, getCurrencySymbol } from '@/utils/currency';
 import GradientBackground from '@/components/GradientBackground';
 import { colors, spacing, radius, typography, onPrimary } from '@/utils/design-system';
 import { unregisterPushToken } from '@/utils/notifications';
-import { useIsWideWeb } from '@/utils/webLayout';
+import { isWeb } from '@/utils/webLayout';
 import WebSettings from '@/components/web/WebSettings';
+import type { LinkedAccountStatus } from '@/components/web/settingsModel';
 import { SettingsRow } from '@/components/settings-tab-SettingsRow';
 import { SettingsGroup } from '@/components/settings-tab-SettingsGroup';
 import { ProfileCard } from '@/components/settings-tab-ProfileCard';
@@ -31,7 +32,6 @@ type Household = {
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const wide = useIsWideWeb();
   const { planLabel, plan } = useEntitlements();
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
@@ -42,6 +42,8 @@ export default function SettingsScreen() {
   const [currencyCode, setCurrencyCode] = useState('USD');
   const [currencyPickerVisible, setCurrencyPickerVisible] = useState(false);
   const [linkedAccountErrors, setLinkedAccountErrors] = useState(0);
+  // The connections themselves, for the web page, which lists them by bank.
+  const [linkedAccounts, setLinkedAccounts] = useState<LinkedAccountStatus[]>([]);
 
   // Loading / per-group error state (added for the required states)
   const [loading, setLoading] = useState(true);
@@ -58,6 +60,7 @@ export default function SettingsScreen() {
           ).length
         : 0;
       setLinkedAccountErrors(errorCount);
+      setLinkedAccounts(Array.isArray(accounts) ? (accounts as LinkedAccountStatus[]) : []);
       setAccountsError(false);
     } catch (e) {
       console.error('Failed to load linked account status:', e);
@@ -251,8 +254,8 @@ export default function SettingsScreen() {
     </View>
   );
 
-  // A wide browser window gets the sectioned page; phones and narrow windows get the list below.
-  if (wide) {
+  // A browser gets the web page at every width; the iPhone and Android apps get the list below.
+  if (isWeb) {
     return (
       <WebSettings
         loading={showSkeleton}
@@ -276,6 +279,8 @@ export default function SettingsScreen() {
         pendingInviteCount={pendingInviteCount}
         sharingSummary={sharingSummary}
         linkedAccountErrors={linkedAccountErrors}
+        linkedAccounts={linkedAccounts}
+        onRetryAccounts={loadLinkedAccountStatus}
         accountsError={!showSkeleton && accountsError}
         currencyCode={currencyCode}
         onCurrencyChange={(code) => {
