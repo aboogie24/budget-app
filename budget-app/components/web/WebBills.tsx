@@ -4,7 +4,7 @@
 // what is expected in, on a month grid (a week strip when narrow) and as a list. Posted money
 // is solid; estimates are dashed and start with "~". Shown for both /bills and /calendar.
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { fetchUserTransactions } from '@/utils/api';
 import { api, ApiError } from '@/utils/apiClient';
@@ -42,6 +42,7 @@ import {
   Columns,
   DateChip,
   EmptyState,
+  FitScroll,
   H2,
   IconButton,
   InlineError,
@@ -556,8 +557,7 @@ function MonthGrid({ days, month, byDay, now, label }: { days: Date[]; month: Da
   const weeks: Date[][] = [];
   for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
   return (
-    <ScrollView horizontal contentContainerStyle={styles.gridScroll} showsHorizontalScrollIndicator>
-      <View role="table" aria-label={`${label}: bills and money in, day by day`} style={styles.grid}>
+    <FitScroll role="table" aria-label={`${label}: bills and money in, day by day`} minWidth={640} style={styles.grid}>
         <View role="row" style={styles.gridRow}>
           {DOW.map((d) => (
             <View key={d} role="columnheader" style={styles.gridCol}>
@@ -596,8 +596,7 @@ function MonthGrid({ days, month, byDay, now, label }: { days: Date[]; month: Da
             })}
           </View>
         ))}
-      </View>
-    </ScrollView>
+    </FitScroll>
   );
 }
 
@@ -781,8 +780,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 20, height: 10, borderRadius: 4 },
 
-  gridScroll: { flexGrow: 1 },
-  grid: { flex: 1, minWidth: 640, gap: 6 },
+  grid: { gap: 6 },
   gridRow: { flexDirection: 'row', gap: 6 },
   gridCol: { flex: 1, flexBasis: 0, minWidth: 0 },
   cell: { minHeight: 104, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: web.border, backgroundColor: web.surface2 },
