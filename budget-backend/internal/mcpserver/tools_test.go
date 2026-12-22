@@ -15,7 +15,7 @@ func day(s string) time.Time {
 	return d
 }
 
-var txCols = []string{"user_id", "date", "amount", "type", "category", "note", "source"}
+var txCols = []string{"id", "user_id", "date", "amount", "type", "category", "note", "source"}
 
 // The household is the one of the token's user, and nothing the caller sends can
 // change that: the queries are bound to that user and household, and an argument
@@ -27,7 +27,7 @@ func TestTokenCannotReachAnotherHousehold(t *testing.T) {
 		expectScope(mock, userCasey, homeCasey, member{userCasey, "Casey Other", true, true})
 		mock.ExpectQuery(`SELECT COUNT\(\*\)`).WithArgs(userCasey, homeCasey, pgArray(), any, any).
 			WillReturnRows(sqlmock.NewRows([]string{"n", "income", "expense"}).AddRow(0, 0, 0))
-		mock.ExpectQuery(`SELECT t.user_id::text, t.date`).WithArgs(userCasey, homeCasey, pgArray(), any, any).
+		mock.ExpectQuery(`SELECT t.id::text, t.user_id::text, t.date`).WithArgs(userCasey, homeCasey, pgArray(), any, any).
 			WillReturnRows(sqlmock.NewRows(txCols))
 		out, text := callOK(t, mock, "get_transactions", `{}`)
 		if strings.Contains(text, "Avery") || strings.Contains(text, homeAvery) {
@@ -80,8 +80,8 @@ func TestPartnerRowsAreHiddenWhenTheirSharingFlagIsOff(t *testing.T) {
 		// Blake is not in the list of partners whose rows may be read.
 		mock.ExpectQuery(`SELECT COUNT\(\*\)`).WithArgs(userAvery, homeAvery, pgArray(), any, any).
 			WillReturnRows(sqlmock.NewRows([]string{"n", "income", "expense"}).AddRow(1, 0, 41.0))
-		mock.ExpectQuery(`SELECT t.user_id::text, t.date`).WithArgs(userAvery, homeAvery, pgArray(), any, any).
-			WillReturnRows(sqlmock.NewRows(txCols).AddRow(userAvery, day("2026-12-04"), 41.0, "expense", "Dining", "Noodle Bar", "manual"))
+		mock.ExpectQuery(`SELECT t.id::text, t.user_id::text, t.date`).WithArgs(userAvery, homeAvery, pgArray(), any, any).
+			WillReturnRows(sqlmock.NewRows(txCols).AddRow("77777777-0000-4000-8000-000000000001", userAvery, day("2026-12-04"), 41.0, "expense", "Dining", "Noodle Bar", "manual"))
 		out, _ := callOK(t, mock, "get_transactions", `{}`)
 		if hidden := out["not_shared_by"].([]interface{}); len(hidden) != 1 || hidden[0] != "Blake Example" {
 			t.Fatalf("result does not say Blake's rows are left out: %v", out)
@@ -207,8 +207,8 @@ func TestGetTransactionsShapeAndFilters(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"n", "income", "expense"}).AddRow(5, 0, 400.129))
 	mock.ExpectQuery(`ORDER BY t.date DESC, t.id DESC LIMIT 2 OFFSET 1`).WithArgs(asDriver...).
 		WillReturnRows(sqlmock.NewRows(txCols).
-			AddRow(userBlake, day("2026-11-28"), 120.4, "expense", "Groceries", "Big Grocer", "manual").
-			AddRow(userAvery, day("2026-11-20"), 55.5, "expense", "Groceries", strings.Repeat("long note ", 40), "simplefin"))
+			AddRow("77777777-0000-4000-8000-000000000001", userBlake, day("2026-11-28"), 120.4, "expense", "Groceries", "Big Grocer", "manual").
+			AddRow("77777777-0000-4000-8000-000000000001", userAvery, day("2026-11-20"), 55.5, "expense", "Groceries", strings.Repeat("long note ", 40), "simplefin"))
 	out, text := callOK(t, mock, "get_transactions",
 		`{"start_date":"2026-11-01","end_date":"2026-11-30","category":"Groceries","type":"expense","search":"50%_off","limit":2,"offset":1}`)
 
@@ -235,7 +235,7 @@ func TestGetTransactionsLimits(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"n", "income", "expense"}).AddRow(500, 0, 0))
 	rows := sqlmock.NewRows(txCols)
 	for i := 0; i < maxTransactionLimit; i++ {
-		rows.AddRow(userAvery, day("2026-12-01"), 10.0, "expense", "Groceries", strings.Repeat("made-up merchant ", 12), "simplefin")
+		rows.AddRow("77777777-0000-4000-8000-000000000001", userAvery, day("2026-12-01"), 10.0, "expense", "Groceries", strings.Repeat("made-up merchant ", 12), "simplefin")
 	}
 	mock.ExpectQuery(`LIMIT 100 OFFSET 0`).WillReturnRows(rows)
 	out, text := callOK(t, mock, "get_transactions", `{"limit":100000}`)

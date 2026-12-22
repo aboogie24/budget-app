@@ -15,6 +15,7 @@ import (
 )
 
 type budgetRow struct {
+	ID         string   `json:"id"`
 	Name       string   `json:"name"`
 	Type       string   `json:"type"`
 	Frequency  string   `json:"frequency"`
@@ -92,6 +93,7 @@ func getBudgetStatus(ctx context.Context, conn *sql.DB, sc *viewScope, raw json.
 			b.catName[catID] = catName
 		}
 		b.row.Owner = sc.owner(ownerID)
+		b.row.ID = b.id
 		budgets = append(budgets, b)
 		ids = append(ids, b.id)
 	}

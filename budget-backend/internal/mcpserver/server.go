@@ -34,6 +34,13 @@ const serverInstructions = "Read-only view of one CoupleFlow household: bank bal
 	"Each row says whose it is. A partner's rows appear only where that partner shares them. " +
 	"Data is as fresh as the last bank sync. Nothing here can change data."
 
+const writeServerInstructions = "One CoupleFlow household: bank balances, transactions, budgets, bills and savings goals, " +
+	"with tools that change some of them. Each row says whose it is. A partner's rows appear only where that partner shares them. " +
+	"Data is as fresh as the last bank sync. Only make a change the person asked for, and say what you changed. " +
+	"Some tools apply at once; tools whose description says they propose a change only take effect after the person approves " +
+	"the proposal in the CoupleFlow app (use get_proposals to see whether they did). Nothing here deletes data. " +
+	"Every change and proposal is recorded with this token's name and shown to the person in the app."
+
 // JSON-RPC error codes.
 const (
 	codeParseError     = -32700
@@ -99,7 +106,7 @@ func writeRPC(w http.ResponseWriter, status int, id json.RawMessage, result inte
 
 // Handler is the /mcp endpoint.
 //
-// Who the caller is comes from the read token alone. No header, query
+// Who the caller is, and whether it may change data, comes from the token alone. No header, query
 // parameter or tool argument can name a user or a household.
 func Handler() http.Handler {
 	return http.HandlerFunc(serveMCP)
@@ -123,13 +130,13 @@ func serveMCP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "DB connection error", http.StatusInternalServerError)
 		return
 	}
-	userID, err := AuthenticateToken(r.Context(), conn, raw)
+	who, err := AuthenticateToken(r.Context(), conn, raw)
 	if err != nil {
 		log.Printf("mcp: token lookup error: %v", err)
 		http.Error(w, "Internal error", http.StatusInternalServerError)
 		return
 	}
-	if userID == "" {
+	if who == nil {
 		unauthorized(w)
 		return
 	}
@@ -181,20 +188,20 @@ func serveMCP(w http.ResponseWriter, r *http.Request) {
 
 	switch req.Method {
 	case "initialize":
-		writeRPC(w, http.StatusOK, req.ID, initializeResult(req.Params), nil)
+		writeRPC(w, http.StatusOK, req.ID, initializeResult(req.Params, who.Scope), nil)
 	case "ping":
 		writeRPC(w, http.StatusOK, req.ID, map[string]interface{}{}, nil)
 	case "tools/list":
-		writeRPC(w, http.StatusOK, req.ID, map[string]interface{}{"tools": toolDefinitions()}, nil)
+		writeRPC(w, http.StatusOK, req.ID, map[string]interface{}{"tools": toolDefinitions(who.Scope)}, nil)
 	case "tools/call":
-		result, rpcErr := callTool(ctx, conn, userID, req.Params)
+		result, rpcErr := callTool(ctx, conn, *who, req.Params)
 		writeRPC(w, http.StatusOK, req.ID, result, rpcErr)
 	default:
 		writeRPC(w, http.StatusOK, req.ID, nil, &rpcError{Code: codeMethodNotFound, Message: "Method not found: " + req.Method})
 	}
 }
 
-func initializeResult(params json.RawMessage) map[string]interface{} {
+func initializeResult(params json.RawMessage, scope string) map[string]interface{} {
 	var p struct {
 		ProtocolVersion string `json:"protocolVersion"`
 	}
@@ -205,11 +212,15 @@ func initializeResult(params json.RawMessage) map[string]interface{} {
 	if isSupportedVersion(p.ProtocolVersion) {
 		version = p.ProtocolVersion
 	}
+	title, instructions := "CoupleFlow (read-only)", serverInstructions
+	if scope == ScopeWrite {
+		title, instructions = "CoupleFlow (read and write)", writeServerInstructions
+	}
 	return map[string]interface{}{
 		"protocolVersion": version,
 		"capabilities":    map[string]interface{}{"tools": map[string]interface{}{"listChanged": false}},
-		"serverInfo":      map[string]interface{}{"name": serverName, "title": "CoupleFlow (read-only)", "version": serverVersion},
-		"instructions":    serverInstructions,
+		"serverInfo":      map[string]interface{}{"name": serverName, "title": title, "version": serverVersion},
+		"instructions":    instructions,
 	}
 }
 

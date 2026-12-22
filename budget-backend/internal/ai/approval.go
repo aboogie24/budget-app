@@ -21,6 +21,11 @@ var MutatingTools = map[string]bool{
 	"create_category":             true,
 	"assign_transaction_category": true,
 	"upsert_category_rule":        true,
+	// Not offered to the advisor's model; see tool_actions_external.go.
+	"set_budget_amount":        true,
+	"set_category_limit":       true,
+	"create_bill":              true,
+	"set_transaction_category": true,
 }
 
 // SummarizeAction renders a human-readable one-liner of what a queued tool
@@ -85,6 +90,14 @@ func SummarizeAction(toolName string, input json.RawMessage) string {
 		return fmt.Sprintf("Categorize a transaction as %q", str("category_name"))
 	case "upsert_category_rule":
 		return fmt.Sprintf("Rule: always categorize %q as %q", defaultStr(str("merchant"), str("keyword")), str("category_name"))
+	case "set_budget_amount":
+		return fmt.Sprintf("Change a budget's amount to $%.2f", num("amount"))
+	case "set_category_limit":
+		return fmt.Sprintf("Set the monthly limit for %q to $%.2f", str("category_name"), num("limit_amount"))
+	case "create_bill":
+		return fmt.Sprintf("Add %s bill %q of $%.2f due on day %.0f", defaultStr(str("frequency"), "monthly"), str("name"), num("amount_due"), num("due_day"))
+	case "set_transaction_category":
+		return fmt.Sprintf("Categorize a transaction as %q", str("category_name"))
 	default:
 		return "Run " + toolName
 	}

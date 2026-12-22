@@ -22,10 +22,14 @@ const (
 	userCasey  = "33333333-3333-4333-8333-333333333333"
 	homeAvery  = "aaaaaaaa-0000-4000-8000-000000000001"
 	homeCasey  = "aaaaaaaa-0000-4000-8000-000000000002"
-	authQuery  = `UPDATE mcp_access_tokens SET last_used_at = NOW\(\)\s+WHERE token_hash = \$1 AND revoked_at IS NULL AND scope = 'read'`
+	authQuery  = `UPDATE mcp_access_tokens SET last_used_at = NOW\(\)\s+WHERE token_hash = \$1 AND revoked_at IS NULL AND scope = \$2`
 	hhQuery    = `SELECT household_id FROM household_members WHERE user_id = \$1`
 	scopeQuery = `FROM household_members hm\s+JOIN users u`
 )
+
+var authCols = []string{"user_id", "id", "label"}
+
+const testTokenID = "99999999-0000-4000-8000-000000000001"
 
 func newMock(t *testing.T) sqlmock.Sqlmock {
 	t.Helper()
@@ -46,8 +50,8 @@ func newMock(t *testing.T) sqlmock.Sqlmock {
 
 // expectAuth: the presented token resolves to userID.
 func expectAuth(mock sqlmock.Sqlmock, userID string) {
-	mock.ExpectQuery(authQuery).WithArgs(hashToken(testToken)).
-		WillReturnRows(sqlmock.NewRows([]string{"user_id"}).AddRow(userID))
+	mock.ExpectQuery(authQuery).WithArgs(hashToken(testToken), ScopeRead).
+		WillReturnRows(sqlmock.NewRows(authCols).AddRow(userID, testTokenID, "test assistant"))
 }
 
 type member struct {

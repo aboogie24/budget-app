@@ -55,7 +55,7 @@ func TestReadTokensAndLoginSessionsDoNotCross(t *testing.T) {
 
 	// And the route is really mounted: a valid read token gets the tool list.
 	mock.ExpectQuery(`UPDATE mcp_access_tokens SET last_used_at`).
-		WillReturnRows(sqlmock.NewRows([]string{"user_id"}).AddRow("11111111-1111-4111-8111-111111111111"))
+		WillReturnRows(sqlmock.NewRows([]string{"user_id", "id", "label"}).AddRow("11111111-1111-4111-8111-111111111111", "99999999-0000-4000-8000-000000000001", "test"))
 	rec := do("POST", "/mcp", readToken, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "get_balances") {
 		t.Errorf("valid read token on /mcp: status %d: %s", rec.Code, rec.Body.String())

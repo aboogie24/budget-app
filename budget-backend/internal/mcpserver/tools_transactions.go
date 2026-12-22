@@ -17,6 +17,7 @@ const (
 )
 
 type transactionRow struct {
+	ID       string  `json:"id"`
 	Date     string  `json:"date"`
 	Amount   float64 `json:"amount"`
 	Type     string  `json:"type"`
@@ -115,7 +116,7 @@ func getTransactions(ctx context.Context, conn *sql.DB, sc *viewScope, raw json.
 	}
 
 	rows, err := conn.QueryContext(ctx, `
-		SELECT t.user_id::text, t.date, t.amount, t.type,
+		SELECT t.id::text, t.user_id::text, t.date, t.amount, t.type,
 		       COALESCE(c.name, NULLIF(t.category_name, ''), 'Uncategorized'),
 		       COALESCE(t.note, ''), COALESCE(t.source, '')`+from+
 		fmt.Sprintf(" ORDER BY t.date DESC, t.id DESC LIMIT %d OFFSET %d", limit, args.Offset), q.vals...)
@@ -130,7 +131,7 @@ func getTransactions(ctx context.Context, conn *sql.DB, sc *viewScope, raw json.
 		var t transactionRow
 		var ownerID string
 		var date time.Time
-		if err := rows.Scan(&ownerID, &date, &t.Amount, &t.Type, &t.Category, &t.Note, &t.Source); err != nil {
+		if err := rows.Scan(&t.ID, &ownerID, &date, &t.Amount, &t.Type, &t.Category, &t.Note, &t.Source); err != nil {
 			return nil, fmt.Errorf("scan transaction: %w", err)
 		}
 		t.Date = date.Format(dateLayout)

@@ -154,8 +154,8 @@ func TestAuthenticateTokenIgnoresValuesThatAreNotReadTokens(t *testing.T) {
 	mock := newMock(t)
 	conn, _ := dbPool()
 	for _, raw := range []string{"", "abc", "eyJhbGciOiJIUzI1NiJ9.e30.x", TokenPrefix + strings.Repeat("x", 300)} {
-		if uid, err := AuthenticateToken(httptest.NewRequest("GET", "/", nil).Context(), conn, raw); uid != "" || err != nil {
-			t.Errorf("%q: got user %q, err %v", raw, uid, err)
+		if uid, err := AuthenticateToken(httptest.NewRequest("GET", "/", nil).Context(), conn, raw); uid != nil || err != nil {
+			t.Errorf("%q: got %v, err %v", raw, uid, err)
 		}
 	}
 	if err := mock.ExpectationsWereMet(); err != nil { // no lookup ran
