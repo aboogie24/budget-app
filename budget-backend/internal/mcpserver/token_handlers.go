@@ -39,7 +39,8 @@ func sessionUser(w http.ResponseWriter, r *http.Request) (string, *sql.DB, bool)
 	return uid, conn, true
 }
 
-// CreateTokenHandler: POST /auth/mcp-tokens  body: {"label": "..."} (optional).
+// CreateTokenHandler: POST /auth/mcp-tokens  body: {"label": "...", "scope": "read"|"write"}
+// (both optional; a token is read-only unless "write" is asked for).
 // The response is the only place the token value ever appears.
 func CreateTokenHandler(w http.ResponseWriter, r *http.Request) {
 	uid, conn, ok := sessionUser(w, r)
@@ -48,13 +49,21 @@ func CreateTokenHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	var body struct {
 		Label string `json:"label"`
+		Scope string `json:"scope"`
 	}
 	raw, _ := io.ReadAll(io.LimitReader(r.Body, 4096))
 	if len(raw) > 0 && json.Unmarshal(raw, &body) != nil {
 		http.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return
 	}
-	value, info, err := CreateToken(r.Context(), conn, uid, body.Label)
+	if body.Scope == "" {
+		body.Scope = ScopeRead
+	}
+	if !ValidScope(body.Scope) {
+		http.Error(w, "scope must be read or write", http.StatusBadRequest)
+		return
+	}
+	value, info, err := CreateToken(r.Context(), conn, uid, body.Label, body.Scope)
 	if errors.Is(err, ErrTooManyTokens) {
 		http.Error(w, "too many active tokens; revoke one first", http.StatusConflict)
 		return

@@ -44,6 +44,14 @@ func ExecuteTool(conn *sql.DB, userID string, householdID string, toolName strin
 		return assignTransactionCategoryTool(conn, userID, householdID, input)
 	case "upsert_category_rule":
 		return upsertCategoryRuleTool(conn, userID, householdID, input)
+	case "set_budget_amount":
+		return setBudgetAmountTool(conn, userID, householdID, input)
+	case "set_category_limit":
+		return setCategoryLimitTool(conn, userID, householdID, input)
+	case "create_bill":
+		return createBillTool(conn, userID, householdID, input)
+	case "set_transaction_category":
+		return setTransactionCategoryTool(conn, userID, householdID, input)
 	case "web_search":
 		return executeWebSearch(userID, input)
 	default:

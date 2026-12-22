@@ -52,8 +52,8 @@ func TestMCPRejectsRequestsWithoutAValidToken(t *testing.T) {
 	// matches rows with revoked_at IS NULL (asserted by authQuery), and finds none.
 	t.Run("unknown or revoked token", func(t *testing.T) {
 		mock := newMock(t)
-		mock.ExpectQuery(authQuery).WithArgs(hashToken(testToken)).
-			WillReturnRows(sqlmock.NewRows([]string{"user_id"}))
+		mock.ExpectQuery(authQuery).WithArgs(hashToken(testToken), ScopeRead).
+			WillReturnRows(sqlmock.NewRows(authCols))
 		rec := post(t, testToken, listBody)
 		if rec.Code != http.StatusUnauthorized {
 			t.Fatalf("status %d: %s", rec.Code, rec.Body.String())

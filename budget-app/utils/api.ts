@@ -152,6 +152,64 @@ export async function deleteAdvisorMemory(id: string) {
   return api.delete(`/auth/ai/memories/${id}`);
 }
 
+// ── Assistant access: tokens for the /mcp endpoint, what they proposed and what they changed ──
+
+export type AssistantTokenScope = 'read' | 'write';
+
+export type AssistantToken = {
+  id: string;
+  label: string;
+  scope: AssistantTokenScope;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+};
+
+/** A token as returned when it is created: the only time its value is sent. */
+export type NewAssistantToken = AssistantToken & { token: string };
+
+export type AssistantProposal = {
+  id: string;
+  tool: string;
+  summary: string;
+  status: 'pending' | 'approved' | 'declined' | 'failed';
+  token_label: string;
+  created_at: string;
+};
+
+export type AssistantChange = {
+  id: string;
+  token_label: string;
+  tool: string;
+  summary: string;
+  outcome: 'applied' | 'failed' | 'pending' | 'approved' | 'declined';
+  created_at: string;
+};
+
+export async function fetchAssistantTokens() {
+  return api.get<{ tokens: AssistantToken[] }>('/auth/mcp-tokens');
+}
+
+export async function createAssistantToken(label: string, scope: AssistantTokenScope) {
+  return api.post<NewAssistantToken>('/auth/mcp-tokens', { label, scope });
+}
+
+export async function revokeAssistantToken(id: string) {
+  return api.delete(`/auth/mcp-tokens/${id}`);
+}
+
+export async function fetchAssistantProposals() {
+  return api.get<{ proposals: AssistantProposal[] }>('/auth/mcp-proposals', { status: 'pending' });
+}
+
+export async function resolveAssistantProposal(id: string, approve: boolean) {
+  return api.post(`/auth/ai/actions/${id}/${approve ? 'approve' : 'decline'}`, undefined);
+}
+
+export async function fetchAssistantChanges() {
+  return api.get<{ changes: AssistantChange[] }>('/auth/mcp-changes');
+}
+
 export async function syncAllBankAccounts() {
   return api.post<{
     synced: number;

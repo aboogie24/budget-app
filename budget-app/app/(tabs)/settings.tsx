@@ -425,6 +425,13 @@ export default function SettingsScreen() {
               onPress={() => router.push('/settings/advisor-memory')}
               showDivider
             />
+            <SettingsRow
+              icon="key-outline"
+              title="Assistant access"
+              subtitle="Tokens, approvals and changes by outside assistants"
+              onPress={() => router.push('/settings/assistant-access' as Href)}
+              showDivider
+            />
           </SettingsGroup>
 
           {/* Money & Assets */}

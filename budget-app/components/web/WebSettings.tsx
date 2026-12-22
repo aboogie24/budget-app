@@ -872,6 +872,7 @@ export default function WebSettings(props: WebSettingsProps) {
                 />
               </Row>
               <LinkRow title="Advisor memory" sub="What the advisor remembers about your goals" action="Review" href="/settings/advisor-memory" />
+              <LinkRow title="Assistant access" sub="Tokens, approvals and changes by outside assistants" action="Manage" href="/settings/assistant-access" />
             </Section>
 
             <Section id="plan" style={styles.plan}>

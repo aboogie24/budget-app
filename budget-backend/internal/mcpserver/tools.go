@@ -112,9 +112,64 @@ var tools = []toolDef{
 	},
 }
 
-// toolDefinitions is the tools/list payload. Every tool is marked read-only.
-func toolDefinitions() []map[string]interface{} {
-	out := make([]map[string]interface{}, 0, len(tools))
+// WriteScopeTool is a tool only a write token can list or call. This package
+// holds none: they are supplied by SetWriteTools.
+type WriteScopeTool struct {
+	Name        string
+	Title       string
+	Description string
+	InputSchema map[string]interface{}
+	// ReadOnly marks a tool that changes nothing (a lookup that goes with the write tools).
+	ReadOnly bool
+	Run      func(ctx context.Context, conn *sql.DB, who Principal, args json.RawMessage) (interface{}, error)
+}
+
+var writeTools []WriteScopeTool
+
+// SetWriteTools installs the tools write tokens get on top of the read tools.
+// It is called once, when the routes are mounted. A name that collides with a
+// read tool is ignored: the read tool wins.
+func SetWriteTools(list []WriteScopeTool) {
+	kept := make([]WriteScopeTool, 0, len(list))
+	for _, t := range list {
+		if findTool(t.Name) == nil && t.Run != nil {
+			kept = append(kept, t)
+		}
+	}
+	writeTools = kept
+}
+
+func findWriteTool(name string) *WriteScopeTool {
+	for i := range writeTools {
+		if writeTools[i].Name == name {
+			return &writeTools[i]
+		}
+	}
+	return nil
+}
+
+// ToolError is a refusal whose text is safe and useful to give the caller.
+type ToolError struct{ Msg string }
+
+func (e ToolError) Error() string { return e.Msg }
+
+// BadArg, DecodeArgs, ObjectSchema and StrProp let a write tool validate and
+// describe its arguments the way the read tools do.
+func BadArg(format string, a ...interface{}) error           { return badArg(format, a...) }
+func DecodeArgs(raw json.RawMessage, into interface{}) error { return decodeArgs(raw, into) }
+func ObjectSchema(props map[string]interface{}, required ...string) map[string]interface{} {
+	s := objectSchema(props)
+	if len(required) > 0 {
+		s["required"] = required
+	}
+	return s
+}
+func StrProp(desc string) map[string]interface{} { return strProp(desc) }
+
+// toolDefinitions is the tools/list payload for a token of this scope. A read
+// token is shown the read tools only, each marked read-only.
+func toolDefinitions(scope string) []map[string]interface{} {
+	out := make([]map[string]interface{}, 0, len(tools)+len(writeTools))
 	for _, t := range tools {
 		out = append(out, map[string]interface{}{
 			"name":        t.Name,
@@ -126,6 +181,24 @@ func toolDefinitions() []map[string]interface{} {
 				"readOnlyHint":    true,
 				"destructiveHint": false,
 				"idempotentHint":  true,
+				"openWorldHint":   false,
+			},
+		})
+	}
+	if scope != ScopeWrite {
+		return out
+	}
+	for _, t := range writeTools {
+		out = append(out, map[string]interface{}{
+			"name":        t.Name,
+			"title":       t.Title,
+			"description": t.Description,
+			"inputSchema": t.InputSchema,
+			"annotations": map[string]interface{}{
+				"title":           t.Title,
+				"readOnlyHint":    t.ReadOnly,
+				"destructiveHint": false,
+				"idempotentHint":  t.ReadOnly,
 				"openWorldHint":   false,
 			},
 		})
@@ -144,7 +217,7 @@ func findTool(name string) *toolDef {
 
 // callTool runs tools/call. An unknown tool is a protocol error; a problem with
 // the arguments or while running the tool is a result with isError set.
-func callTool(ctx context.Context, conn *sql.DB, userID string, params json.RawMessage) (interface{}, *rpcError) {
+func callTool(ctx context.Context, conn *sql.DB, who Principal, params json.RawMessage) (interface{}, *rpcError) {
 	var p struct {
 		Name      string          `json:"name"`
 		Arguments json.RawMessage `json:"arguments"`
@@ -154,26 +227,45 @@ func callTool(ctx context.Context, conn *sql.DB, userID string, params json.RawM
 	}
 	tool := findTool(p.Name)
 	if tool == nil {
-		return nil, &rpcError{Code: codeInvalidParams, Message: "Unknown tool: " + p.Name}
+		wt := findWriteTool(p.Name)
+		if wt == nil {
+			return nil, &rpcError{Code: codeInvalidParams, Message: "Unknown tool: " + p.Name}
+		}
+		// The scope check comes before anything else: a read token reaches no
+		// query and no code of a write tool.
+		if who.Scope != ScopeWrite {
+			return toolResult("This token is read-only and cannot use "+wt.Name+
+				". Create a token that can make changes in CoupleFlow, under Settings.", true), nil
+		}
+		return finish(wt.Name, func() (interface{}, error) { return wt.Run(ctx, conn, who, p.Arguments) })
 	}
 
-	sc, err := loadScope(ctx, conn, userID)
+	sc, err := loadScope(ctx, conn, who.UserID)
 	if err != nil {
 		log.Printf("mcp: %s: scope error: %v", tool.Name, err)
 		return toolResult("Could not load the household for this token.", true), nil
 	}
-	out, err := tool.run(ctx, conn, sc, p.Arguments)
+	return finish(tool.Name, func() (interface{}, error) { return tool.run(ctx, conn, sc, p.Arguments) })
+}
+
+// finish runs a tool and turns what it returns into a tools/call result.
+func finish(name string, run func() (interface{}, error)) (interface{}, *rpcError) {
+	out, err := run()
 	var ae argError
 	if errors.As(err, &ae) {
 		return toolResult("Invalid arguments: "+ae.msg, true), nil
 	}
+	var te ToolError
+	if errors.As(err, &te) {
+		return toolResult(te.Msg, true), nil
+	}
 	if err != nil {
-		log.Printf("mcp: %s: %v", tool.Name, err)
+		log.Printf("mcp: %s: %v", name, err)
 		return toolResult("The request could not be completed.", true), nil
 	}
 	text, err := json.Marshal(out)
 	if err != nil {
-		log.Printf("mcp: %s: encode: %v", tool.Name, err)
+		log.Printf("mcp: %s: encode: %v", name, err)
 		return toolResult("The request could not be completed.", true), nil
 	}
 	return toolResult(string(text), false), nil
