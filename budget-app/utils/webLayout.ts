@@ -56,7 +56,5 @@ export const DISPLAY_FONT = "'Space Grotesk', Inter, system-ui, sans-serif";
 export const BODY_FONT = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 export const SIDEBAR_WIDTH = 248;
-/** The main column never grows wider than this; it is centred beyond it. */
-export const CONTENT_MAX_WIDTH = 1160;
 /** Height of the bottom tab bar in the phone-width layout. */
 export const TAB_BAR_HEIGHT = 76;

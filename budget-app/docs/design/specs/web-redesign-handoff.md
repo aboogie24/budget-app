@@ -29,7 +29,7 @@ Three ideas carry the design and should survive implementation:
 | Token | Value | Use |
 |---|---|---|
 | `layout.sidebar` | 248px basis, grows to fit | Desktop sidebar (`SIDEBAR_WIDTH` today is 248) |
-| `layout.content-max` | 1160px, centred | Main column on desktop pages |
+| `layout.content-max` | none: fills the window beside the sidebar | Main column on desktop pages. Single-column pages (More, Transaction detail, Intro) keep their own narrower width |
 | `layout.page-pad` | 28px top, 36px sides, 48px bottom | Desktop main |
 | `layout.page-pad-mobile` | 6px top, 16px sides, 24px bottom | Mobile main |
 | `layout.gap` | 20px desktop, 16px mobile | Between cards and sections |

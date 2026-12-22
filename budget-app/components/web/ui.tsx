@@ -16,10 +16,11 @@ import {
   type StyleProp,
   type TextInputProps,
   type TextStyle,
+  type ViewProps,
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CONTENT_MAX_WIDTH, DISPLAY_FONT, useIsNarrowWeb, web } from '@/utils/webLayout';
+import { DISPLAY_FONT, useIsNarrowWeb, web } from '@/utils/webLayout';
 import { initials } from './format';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
@@ -75,8 +76,11 @@ export function H2({ children, style }: { children: React.ReactNode; style?: Sty
 
 // ─── Page frame ─────────────────────────────────────────────────
 
-/** A scrolling page: the page ground, the spec's padding, and a centred column no wider than 1160px. */
-export function Page({ children, maxWidth = CONTENT_MAX_WIDTH, gap }: { children: React.ReactNode; maxWidth?: number; gap?: number }) {
+/**
+ * A scrolling page: the page ground and the spec's padding. The column fills the window; pages
+ * that are a single reading column pass `maxWidth` and are centred beyond it.
+ */
+export function Page({ children, maxWidth, gap }: { children: React.ReactNode; maxWidth?: number; gap?: number }) {
   const narrow = useNarrow();
   return (
     <ScrollView style={styles.page} contentContainerStyle={narrow ? styles.pagePadNarrow : styles.pagePad}>
@@ -486,16 +490,35 @@ export function ListRow({
 }
 
 /**
+ * A block that fills the width it is given and scrolls sideways only below `minWidth`.
+ * A horizontal ScrollView sizes its content to the content's own width, so long text inside
+ * would push the block wider than its card; measuring the frame and setting that width on the
+ * content keeps it to the card and lets the text truncate instead.
+ */
+export function FitScroll({ children, minWidth = 640, style, ...rest }: ViewProps & { minWidth?: number }) {
+  const [frame, setFrame] = useState(0);
+  return (
+    <ScrollView
+      horizontal
+      onLayout={(e) => setFrame(Math.floor(e.nativeEvent.layout.width))}
+      showsHorizontalScrollIndicator={frame > 0 && frame < minWidth}
+    >
+      <View {...rest} style={[{ width: Math.max(minWidth, frame) }, style]}>
+        {children}
+      </View>
+    </ScrollView>
+  );
+}
+
+/**
  * A data table. React Native has no <table>, so the rows carry table roles instead; a table
  * wider than its card scrolls sideways inside the card (`minWidth`).
  */
 export function Table({ children, label, minWidth = 640 }: { children: React.ReactNode; label: string; minWidth?: number }) {
   return (
-    <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }} showsHorizontalScrollIndicator>
-      <View role="table" aria-label={label} style={{ flex: 1, minWidth }}>
-        {children}
-      </View>
-    </ScrollView>
+    <FitScroll role="table" aria-label={label} minWidth={minWidth}>
+      {children}
+    </FitScroll>
   );
 }
 
