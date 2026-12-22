@@ -57,6 +57,10 @@ export const BODY_FONT = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, s
 
 export const SIDEBAR_WIDTH = 248;
 /** The main column never grows wider than this; it is centred beyond it. */
-export const CONTENT_MAX_WIDTH = 1160;
+export const CONTENT_MAX_WIDTH = 1560;
+/** Pages that are mostly forms or prose stay narrower, so lines and fields do not stretch. */
+export const CONTENT_READING_WIDTH = 1160;
+/** A page that fills the window (Overview with its rail) still stops here on a very large display. */
+export const CONTENT_FLUID_MAX_WIDTH = 2400;
 /** Height of the bottom tab bar in the phone-width layout. */
 export const TAB_BAR_HEIGHT = 76;

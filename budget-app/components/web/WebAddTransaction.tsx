@@ -10,7 +10,7 @@ import { FREQUENCY_OPTIONS, buildTransactionPayload, needsDueDay, type TxType } 
 import { fetchBudgetSummary, fetchUserTransactions } from '@/utils/api';
 import { api } from '@/utils/apiClient';
 import { goBackOr } from '@/utils/navigation';
-import { DISPLAY_FONT, web } from '@/utils/webLayout';
+import { CONTENT_READING_WIDTH, DISPLAY_FONT, web } from '@/utils/webLayout';
 import { inScope, useWebScope } from '@/utils/webScope';
 import { formatMoney, formatRelativeDay, formatRound, localDate } from './format';
 import { useHousehold } from './household';
@@ -352,7 +352,7 @@ export default function WebAddTransaction() {
   }
 
   return (
-    <Page>
+    <Page maxWidth={CONTENT_READING_WIDTH}>
       <PageHeader title="Add transaction" breadcrumb={[{ label: 'Transactions', onPress: () => router.replace(LIST) }, { label: 'Add transaction' }]} />
       <Columns style={{ alignItems: 'flex-start' }}>
         <Card style={[col(3, 540), { gap: 18 }]}>

@@ -11,7 +11,7 @@ import Markdown from 'react-native-markdown-display';
 import { useEntitlements } from '@/hooks/useEntitlements';
 import { fetchAdvisorMemories, getLinkedAccountStatus, type AdvisorMemory } from '@/utils/api';
 import { atAiCap, isPlus } from '@/utils/entitlements';
-import { web } from '@/utils/webLayout';
+import { CONTENT_READING_WIDTH, web } from '@/utils/webLayout';
 import { allowance, allowanceLine, conversationTitle, seeRows, starterPrompts, type Allowance, type LinkedBank, type SeeRow } from './advisorModel';
 import { formatRelativeDay } from './format';
 import { useHousehold } from './household';
@@ -647,7 +647,7 @@ export default function WebAdvisor() {
 
   if (narrow) {
     return (
-      <Page gap={10}>
+      <Page maxWidth={CONTENT_READING_WIDTH} gap={10}>
         <View style={styles.narrowHeader}>
           <IconButton icon="chevron-back" label="Back to More" color={web.text} onPress={() => router.push('/more' as Href)} />
           <H1 style={styles.flexText}>Advisor</H1>
@@ -666,7 +666,7 @@ export default function WebAdvisor() {
   }
 
   return (
-    <Page>
+    <Page maxWidth={CONTENT_READING_WIDTH}>
       <PageHeader title="Advisor" sub="Ask about your money in plain words. Answers use your own numbers.">
         <Button label="New conversation" icon="add" onPress={newConversation} />
       </PageHeader>

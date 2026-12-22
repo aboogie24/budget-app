@@ -6,7 +6,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { web } from '@/utils/webLayout';
+import { CONTENT_READING_WIDTH, web } from '@/utils/webLayout';
 import { connections, groupOf, signedBalance, typeLabel, type Connection } from './accountsModel';
 import { formatDay, formatMoney } from './format';
 import { memberFirstName, useHousehold } from './household';
@@ -27,7 +27,7 @@ export default function WebAccountDetail({ accountId }: { accountId: string }) {
 
   if (!account) {
     return (
-      <Page>
+      <Page maxWidth={CONTENT_READING_WIDTH}>
         <PageHeader title="Account" breadcrumb={crumbs} />
         {accounts === null ? (
           <Columns>
@@ -60,7 +60,7 @@ export default function WebAccountDetail({ accountId }: { accountId: string }) {
   const status = <SyncStatus times={[account.updated_at]} syncing={syncing} onSync={sync} />;
 
   return (
-    <Page>
+    <Page maxWidth={CONTENT_READING_WIDTH}>
       <PageHeader title={account.name} sub={heldAt(account) || undefined} breadcrumb={crumbs}>
         {narrow ? null : status}
         <Button label="Add transaction" icon="add" onPress={() => router.push('/add-transaction')} />

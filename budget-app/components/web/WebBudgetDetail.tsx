@@ -6,7 +6,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { web } from '@/utils/webLayout';
+import { CONTENT_READING_WIDTH, web } from '@/utils/webLayout';
 import {
   budgetTransactions,
   coverSources,
@@ -81,7 +81,7 @@ export default function WebBudgetDetail({ budgetId, month: monthParam }: { budge
 
   if (!rows) {
     return (
-      <Page>
+      <Page maxWidth={CONTENT_READING_WIDTH}>
         {crumbs('Budget')}
         <H1>Budget</H1>
         {data.failed ? (
@@ -100,7 +100,7 @@ export default function WebBudgetDetail({ budgetId, month: monthParam }: { budge
 
   if (!row) {
     return (
-      <Page>
+      <Page maxWidth={CONTENT_READING_WIDTH}>
         {crumbs('Budget')}
         <H1>Budget</H1>
         <Card>
@@ -133,7 +133,7 @@ export default function WebBudgetDetail({ budgetId, month: monthParam }: { budge
   const showWarning = !left && !cover && heading != null && heading.overBy >= 1 && row.remaining >= 0 && now.getDate() >= 3 && row.monthly;
 
   return (
-    <Page>
+    <Page maxWidth={CONTENT_READING_WIDTH}>
       <View style={styles.header}>
         <View style={styles.headerText}>
           {crumbs(row.name)}

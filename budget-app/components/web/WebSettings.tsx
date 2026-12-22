@@ -20,7 +20,7 @@ import { alertRowsForBudgets, type AlertRow } from '@/utils/budgetRows';
 import { CURRENCIES } from '@/utils/currency';
 import { setAppearance, useAppearance, type Appearance } from '@/utils/paperScheme';
 import { getCurrentUser } from '@/utils/storage';
-import { BODY_FONT, web } from '@/utils/webLayout';
+import { BODY_FONT, CONTENT_READING_WIDTH, web } from '@/utils/webLayout';
 import { formatDay, formatRound } from './format';
 import { householdTitle, refreshHousehold, useHousehold } from './household';
 import {
@@ -706,7 +706,7 @@ export default function WebSettings(props: WebSettingsProps) {
 
   if (props.loading) {
     return (
-      <Page>
+      <Page maxWidth={CONTENT_READING_WIDTH}>
         <PageHeader title="Settings" sub="Everything on one page. Changes save as you make them." />
         <SkeletonCard rows={4} />
         <SkeletonCard rows={3} />
@@ -717,7 +717,7 @@ export default function WebSettings(props: WebSettingsProps) {
 
   return (
     <>
-      <Page>
+      <Page maxWidth={CONTENT_READING_WIDTH}>
         <PageHeader title="Settings" sub="Everything on one page. Changes save as you make them." />
 
         {narrow ? (

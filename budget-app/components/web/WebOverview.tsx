@@ -5,7 +5,7 @@
 // needs attention, net worth, six months of cash flow, budgets, what is coming up and the
 // latest activity. Posted money is drawn solid; expected money is dashed and prefixed "~".
 import React, { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { loadCoupleFlowDashboard, type DashboardLoadResult } from '@/components/dashboard/loadCoupleFlowDashboard';
@@ -62,6 +62,9 @@ const CHART_HEIGHT = 150;
 export default function WebOverview() {
   const router = useRouter();
   const narrow = useNarrow();
+  // A wide window gets a right-hand rail, and the page then fills the window.
+  const { width: windowWidth } = useWindowDimensions();
+  const rail = windowWidth >= RAIL_MIN_WIDTH;
   const scope = useWebScope();
   const household = useHousehold();
   const [data, setData] = useState<Loaded | null>(null);
@@ -172,194 +175,238 @@ export default function WebOverview() {
     );
   }
 
+  const heroCard = (
+    <Card style={[!rail && col(2, 460), { gap: 18 }]} pad={narrow ? 18 : 26}>
+      <View style={styles.tagRow}>
+        <StatusTag {...statusOf(lts.left, lts.income)} />
+        <Text style={t.muted}>
+          {monthName}, {mine ? 'just you' : 'household'}
+        </Text>
+      </View>
+      <View>
+        <Text style={[t.muted, t.medium]}>Left to spend this month</Text>
+        <Text style={[t.hero, narrow && t.heroNarrow, lts.left < 0 && t.neg]} numberOfLines={1} adjustsFontSizeToFit>
+          {formatRound(lts.left)}
+        </Text>
+        <Text style={[t.body2, styles.heroLine]}>{heroLine(lts, now)}</Text>
+      </View>
+      <LeftToSpendBar lts={lts} />
+    </Card>
+  );
+
+  const attentionCard = (
+    <Card style={[!rail && col(1, 320), { gap: 0 }]}>
+      <CardHeader title="Needs your attention" />
+      <Attention items={dash.attention} toReview={toReview} overBecause={lts.overBecause} onDone={load} />
+    </Card>
+  );
+
+  const netWorthCard = (
+    <Card style={col(1, 340)}>
+      <CardHeader title="Net worth" action="Accounts" onAction={() => router.push('/accounts')} />
+      {accounts.length === 0 ? (
+        <EmptyState title="No accounts linked yet" body="Link a bank account and your balances and net worth show here." action="Link an account" onAction={() => router.push('/link-account')} />
+      ) : (
+        <>
+          <Text style={[t.figure, { fontSize: 34, lineHeight: 40 }]} numberOfLines={1} adjustsFontSizeToFit>
+            {formatRound(assets - debts)}
+          </Text>
+          <NetWorthTrend history={dash.netWorthHistory} />
+          <View style={styles.assetRow}>
+            <View>
+              <Text style={t.meta}>Assets</Text>
+              <Text style={[t.body, t.strong, t.num]}>{formatRound(assets)}</Text>
+            </View>
+            <View>
+              <Text style={t.meta}>Debts</Text>
+              <Text style={[t.body, t.strong, t.num]}>{formatRound(debts)}</Text>
+            </View>
+          </View>
+        </>
+      )}
+    </Card>
+  );
+
+  const flowCard = (
+    <Card style={col(2, 460)}>
+      <View style={styles.flowHead}>
+        <Text role="heading" aria-level={2} style={t.h2}>
+          Cash flow
+        </Text>
+        <View style={styles.legend}>
+          <View aria-hidden style={[styles.dot, { backgroundColor: web.accent }]} />
+          <Text style={t.meta}>Income</Text>
+          <View aria-hidden style={[styles.dot, { backgroundColor: web.inkMuted, marginLeft: 10 }]} />
+          <Text style={t.meta}>Spent</Text>
+        </View>
+      </View>
+      <View style={styles.chart}>
+        {flow.map((m) => (
+          <View
+            key={m.month.toISOString()}
+            role="img"
+            aria-label={`${m.label}: income ${formatRound(m.income)}, spent ${formatRound(m.spent)}, ${m.saved < 0 ? 'short' : 'kept'} ${formatRound(Math.abs(m.saved))}`}
+            style={styles.chartMonth}
+          >
+            <Text style={[t.micro, t.strong, t.num, { color: m.saved < 0 ? web.negFill : web.pos }]} numberOfLines={1}>
+              {m.income === 0 && m.spent === 0 ? ' ' : formatRound(m.saved, { sign: true })}
+            </Text>
+            <View style={styles.bars}>
+              <View style={[styles.bar, { height: Math.max(2, (m.income / peak) * CHART_HEIGHT), backgroundColor: web.accent }]} />
+              <View style={[styles.bar, { height: Math.max(2, (m.spent / peak) * CHART_HEIGHT), backgroundColor: web.inkMuted }]} />
+            </View>
+            <Text style={t.micro}>{m.label}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={[t.body2, styles.flowNote]}>
+        {kept >= 0 ? 'You kept an average of ' : 'You were short by an average of '}
+        <Text style={t.strong}>{formatRound(Math.abs(kept))} a month</Text> over the last six. {monthName} is partial.
+      </Text>
+    </Card>
+  );
+
+  const budgetsCard = (
+    <Card style={col(1, 380)}>
+      <CardHeader title="Budgets" action="All budgets" onAction={() => router.push('/(tabs)/budget')} sub={budgeted.length ? `The line marks today, ${today}% through the month` : undefined} />
+      {budgeted.length === 0 ? (
+        <EmptyState title="No budgets yet" body="Set a limit for a few categories and this card shows how each is doing." action="Start with a few budgets" onAction={() => router.push('/(tabs)/budget')} />
+      ) : (
+        <View style={{ gap: 16 }}>
+          {budgeted.map((b) => {
+            const pct = b.budgeted > 0 ? (b.spent / b.budgeted) * 100 : 0;
+            const over = b.remaining < 0;
+            const close = !over && pct >= 90;
+            const left = over ? `${formatRound(-b.remaining)} over` : `${formatRound(b.remaining)} left`;
+            return (
+              <View key={b.key}>
+                <View style={styles.budgetLine}>
+                  <Text style={[t.body, t.medium, { flexShrink: 1 }]} numberOfLines={1}>
+                    {b.name}
+                  </Text>
+                  <Text style={[t.body, t.medium, t.num, { color: over ? web.neg : close ? web.warn : web.text2 }]}>{left}</Text>
+                </View>
+                <View style={{ marginTop: 7 }}>
+                  <BudgetBar pct={pct} todayPct={today} label={`${b.name}: ${formatRound(b.spent)} of ${formatRound(b.budgeted)} spent, ${left}`} />
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </Card>
+  );
+
+  const comingCard = (
+    <Card style={rail ? undefined : col(1, 380)}>
+      <CardHeader
+        title="Coming up"
+        action="Calendar"
+        onAction={() => router.push('/bills')}
+        sub={
+          upcoming.length
+            ? `Next 14 days · ${formatRound(upcomingDue, { estimate: true })} still due${upcomingIn > 0 ? `, ${formatRound(upcomingIn)} expected in` : ''}`
+            : undefined
+        }
+      />
+      {upcoming.length === 0 ? (
+        <EmptyState title="Nothing due in the next 14 days" body="Bills you add show here before they are due, and expected pay shows beside them." action="Add a bill" onAction={() => router.push('/bills')} />
+      ) : (
+        upcoming.map((u) => (
+          <ListRow key={u.key} style={{ paddingVertical: 10 }}>
+            <DateChip month={u.date.toLocaleDateString('en-US', { month: 'short' })} day={String(u.date.getDate())} state={u.kind === 'income' ? 'income' : 'due'} />
+            <View style={styles.flexText}>
+              <Text style={[t.body, t.medium]} numberOfLines={1}>
+                {u.name}
+              </Text>
+              <Text style={t.meta}>
+                {u.meta} · {u.date.toLocaleDateString('en-US', { weekday: 'long' })}
+              </Text>
+            </View>
+            <Text style={[t.body, t.medium, t.num, u.kind === 'income' && t.pos]}>
+              {u.kind === 'income' ? formatRound(u.amount, { sign: true, estimate: true }) : formatRound(u.amount, { estimate: true })}
+            </Text>
+          </ListRow>
+        ))
+      )}
+    </Card>
+  );
+
+  const recentCard = (
+    <Card style={[rail && col(1, 380), { paddingBottom: 10 }]}>
+      <CardHeader title="Recent activity" action="All transactions" onAction={() => router.push('/transaction/list')} />
+      {recent.length === 0 ? (
+        <EmptyState title="No transactions yet" body="Add one by hand, or link a bank and they arrive on their own." action="Add transaction" onAction={() => router.push('/add-transaction')} />
+      ) : (
+        recent.map((tx) => {
+          const income = tx.type === 'income';
+          const amount = Math.abs(tx.amount || 0);
+          const who = household.isCouple ? memberFirstName(household, tx.user_id) : null;
+          return (
+            <ListRow key={tx.id} onPress={() => router.push(`/transaction/${tx.id}` as Href)} style={styles.recentRow}>
+              {household.isCouple ? <Avatar name={who} /> : null}
+              <View style={styles.recentName}>
+                <Text style={[t.body, t.medium]} numberOfLines={1}>
+                  {tx.merchant_name || tx.name || tx.note || 'Transaction'}
+                </Text>
+                <Text style={t.meta} numberOfLines={1}>
+                  {[formatRelativeDay(tx.date, now), tx.source === 'manual' ? 'Added by hand' : tx.source ? 'From your bank' : null].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+              {narrow ? null : (
+                <Text style={[t.body2, styles.recentCategory]} numberOfLines={1}>
+                  {tx.category_name || 'No category'}
+                </Text>
+              )}
+              <Text style={[t.body, t.strong, t.num, styles.recentAmount, income && t.pos]}>{formatMoney(income ? amount : -amount, { sign: true })}</Text>
+            </ListRow>
+          );
+        })
+      )}
+    </Card>
+  );
+
   return (
-    <Page>
+    <Page fluid={rail}>
       {header}
       {failed ? <InlineError message="Could not refresh. Showing what loaded last." onRetry={load} /> : null}
       {narrow ? <SearchField value={query} onChangeText={setQuery} onSubmit={search} placeholder="Search transactions" label="Search transactions" /> : null}
 
-      <Columns>
-        <Card style={[col(2, 460), { gap: 18 }]} pad={narrow ? 18 : 26}>
-          <View style={styles.tagRow}>
-            <StatusTag {...statusOf(lts.left, lts.income)} />
-            <Text style={t.muted}>
-              {monthName}, {mine ? 'just you' : 'household'}
-            </Text>
+      {rail ? (
+        <View style={styles.railRow}>
+          <View style={styles.railMain}>
+            {heroCard}
+            <Columns>
+              {netWorthCard}
+              {flowCard}
+            </Columns>
+            <Columns>
+              {budgetsCard}
+              {recentCard}
+            </Columns>
           </View>
-          <View>
-            <Text style={[t.muted, t.medium]}>Left to spend this month</Text>
-            <Text style={[t.hero, narrow && t.heroNarrow, lts.left < 0 && t.neg]} numberOfLines={1} adjustsFontSizeToFit>
-              {formatRound(lts.left)}
-            </Text>
-            <Text style={[t.body2, styles.heroLine]}>{heroLine(lts, now)}</Text>
+          <View style={[styles.rail, windowWidth < RAIL_WIDE_WIDTH && styles.railSlim]}>
+            {attentionCard}
+            {comingCard}
           </View>
-          <LeftToSpendBar lts={lts} />
-        </Card>
-
-        <Card style={[col(1, 320), { gap: 0 }]}>
-          <CardHeader title="Needs your attention" />
-          <Attention items={dash.attention} toReview={toReview} overBecause={lts.overBecause} onDone={load} />
-        </Card>
-      </Columns>
-
-      <Columns>
-        <Card style={col(1, 340)}>
-          <CardHeader title="Net worth" action="Accounts" onAction={() => router.push('/accounts')} />
-          {accounts.length === 0 ? (
-            <EmptyState title="No accounts linked yet" body="Link a bank account and your balances and net worth show here." action="Link an account" onAction={() => router.push('/link-account')} />
-          ) : (
-            <>
-              <Text style={[t.figure, { fontSize: 34, lineHeight: 40 }]} numberOfLines={1} adjustsFontSizeToFit>
-                {formatRound(assets - debts)}
-              </Text>
-              <NetWorthTrend history={dash.netWorthHistory} />
-              <View style={styles.assetRow}>
-                <View>
-                  <Text style={t.meta}>Assets</Text>
-                  <Text style={[t.body, t.strong, t.num]}>{formatRound(assets)}</Text>
-                </View>
-                <View>
-                  <Text style={t.meta}>Debts</Text>
-                  <Text style={[t.body, t.strong, t.num]}>{formatRound(debts)}</Text>
-                </View>
-              </View>
-            </>
-          )}
-        </Card>
-
-        <Card style={col(2, 460)}>
-          <View style={styles.flowHead}>
-            <Text role="heading" aria-level={2} style={t.h2}>
-              Cash flow
-            </Text>
-            <View style={styles.legend}>
-              <View aria-hidden style={[styles.dot, { backgroundColor: web.accent }]} />
-              <Text style={t.meta}>Income</Text>
-              <View aria-hidden style={[styles.dot, { backgroundColor: web.inkMuted, marginLeft: 10 }]} />
-              <Text style={t.meta}>Spent</Text>
-            </View>
-          </View>
-          <View style={styles.chart}>
-            {flow.map((m) => (
-              <View
-                key={m.month.toISOString()}
-                role="img"
-                aria-label={`${m.label}: income ${formatRound(m.income)}, spent ${formatRound(m.spent)}, ${m.saved < 0 ? 'short' : 'kept'} ${formatRound(Math.abs(m.saved))}`}
-                style={styles.chartMonth}
-              >
-                <Text style={[t.micro, t.strong, t.num, { color: m.saved < 0 ? web.negFill : web.pos }]} numberOfLines={1}>
-                  {m.income === 0 && m.spent === 0 ? ' ' : formatRound(m.saved, { sign: true })}
-                </Text>
-                <View style={styles.bars}>
-                  <View style={[styles.bar, { height: Math.max(2, (m.income / peak) * CHART_HEIGHT), backgroundColor: web.accent }]} />
-                  <View style={[styles.bar, { height: Math.max(2, (m.spent / peak) * CHART_HEIGHT), backgroundColor: web.inkMuted }]} />
-                </View>
-                <Text style={t.micro}>{m.label}</Text>
-              </View>
-            ))}
-          </View>
-          <Text style={[t.body2, styles.flowNote]}>
-            {kept >= 0 ? 'You kept an average of ' : 'You were short by an average of '}
-            <Text style={t.strong}>{formatRound(Math.abs(kept))} a month</Text> over the last six. {monthName} is partial.
-          </Text>
-        </Card>
-      </Columns>
-
-      <Columns>
-        <Card style={col(1, 380)}>
-          <CardHeader title="Budgets" action="All budgets" onAction={() => router.push('/(tabs)/budget')} sub={budgeted.length ? `The line marks today, ${today}% through the month` : undefined} />
-          {budgeted.length === 0 ? (
-            <EmptyState title="No budgets yet" body="Set a limit for a few categories and this card shows how each is doing." action="Start with a few budgets" onAction={() => router.push('/(tabs)/budget')} />
-          ) : (
-            <View style={{ gap: 16 }}>
-              {budgeted.map((b) => {
-                const pct = b.budgeted > 0 ? (b.spent / b.budgeted) * 100 : 0;
-                const over = b.remaining < 0;
-                const close = !over && pct >= 90;
-                const left = over ? `${formatRound(-b.remaining)} over` : `${formatRound(b.remaining)} left`;
-                return (
-                  <View key={b.key}>
-                    <View style={styles.budgetLine}>
-                      <Text style={[t.body, t.medium, { flexShrink: 1 }]} numberOfLines={1}>
-                        {b.name}
-                      </Text>
-                      <Text style={[t.body, t.medium, t.num, { color: over ? web.neg : close ? web.warn : web.text2 }]}>{left}</Text>
-                    </View>
-                    <View style={{ marginTop: 7 }}>
-                      <BudgetBar pct={pct} todayPct={today} label={`${b.name}: ${formatRound(b.spent)} of ${formatRound(b.budgeted)} spent, ${left}`} />
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </Card>
-
-        <Card style={col(1, 380)}>
-          <CardHeader
-            title="Coming up"
-            action="Calendar"
-            onAction={() => router.push('/bills')}
-            sub={
-              upcoming.length
-                ? `Next 14 days · ${formatRound(upcomingDue, { estimate: true })} still due${upcomingIn > 0 ? `, ${formatRound(upcomingIn)} expected in` : ''}`
-                : undefined
-            }
-          />
-          {upcoming.length === 0 ? (
-            <EmptyState title="Nothing due in the next 14 days" body="Bills you add show here before they are due, and expected pay shows beside them." action="Add a bill" onAction={() => router.push('/bills')} />
-          ) : (
-            upcoming.map((u) => (
-              <ListRow key={u.key} style={{ paddingVertical: 10 }}>
-                <DateChip month={u.date.toLocaleDateString('en-US', { month: 'short' })} day={String(u.date.getDate())} state={u.kind === 'income' ? 'income' : 'due'} />
-                <View style={styles.flexText}>
-                  <Text style={[t.body, t.medium]} numberOfLines={1}>
-                    {u.name}
-                  </Text>
-                  <Text style={t.meta}>
-                    {u.meta} · {u.date.toLocaleDateString('en-US', { weekday: 'long' })}
-                  </Text>
-                </View>
-                <Text style={[t.body, t.medium, t.num, u.kind === 'income' && t.pos]}>
-                  {u.kind === 'income' ? formatRound(u.amount, { sign: true, estimate: true }) : formatRound(u.amount, { estimate: true })}
-                </Text>
-              </ListRow>
-            ))
-          )}
-        </Card>
-      </Columns>
-
-      <Card style={{ paddingBottom: 10 }}>
-        <CardHeader title="Recent activity" action="All transactions" onAction={() => router.push('/transaction/list')} />
-        {recent.length === 0 ? (
-          <EmptyState title="No transactions yet" body="Add one by hand, or link a bank and they arrive on their own." action="Add transaction" onAction={() => router.push('/add-transaction')} />
-        ) : (
-          recent.map((tx) => {
-            const income = tx.type === 'income';
-            const amount = Math.abs(tx.amount || 0);
-            const who = household.isCouple ? memberFirstName(household, tx.user_id) : null;
-            return (
-              <ListRow key={tx.id} onPress={() => router.push(`/transaction/${tx.id}` as Href)} style={styles.recentRow}>
-                {household.isCouple ? <Avatar name={who} /> : null}
-                <View style={styles.recentName}>
-                  <Text style={[t.body, t.medium]} numberOfLines={1}>
-                    {tx.merchant_name || tx.name || tx.note || 'Transaction'}
-                  </Text>
-                  <Text style={t.meta} numberOfLines={1}>
-                    {[formatRelativeDay(tx.date, now), tx.source === 'manual' ? 'Added by hand' : tx.source ? 'From your bank' : null].filter(Boolean).join(' · ')}
-                  </Text>
-                </View>
-                {narrow ? null : (
-                  <Text style={[t.body2, styles.recentCategory]} numberOfLines={1}>
-                    {tx.category_name || 'No category'}
-                  </Text>
-                )}
-                <Text style={[t.body, t.strong, t.num, styles.recentAmount, income && t.pos]}>{formatMoney(income ? amount : -amount, { sign: true })}</Text>
-              </ListRow>
-            );
-          })
-        )}
-      </Card>
+        </View>
+      ) : (
+        <>
+          <Columns style={styles.top}>
+            {heroCard}
+            {attentionCard}
+          </Columns>
+          <Columns>
+            {netWorthCard}
+            {flowCard}
+          </Columns>
+          <Columns>
+            {budgetsCard}
+            {comingCard}
+          </Columns>
+          {recentCard}
+        </>
+      )}
     </Page>
   );
 }
@@ -594,7 +641,18 @@ function GettingStarted({ onGo }: { onGo: (href: Href) => void }) {
   );
 }
 
+/** From this window width, Needs your attention and Coming up move into a right-hand rail. */
+const RAIL_MIN_WIDTH = 1180;
+/** From this window width the rail is its full width. */
+const RAIL_WIDE_WIDTH = 1500;
+
 const styles = StyleSheet.create({
+  railRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
+  railMain: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 20 },
+  rail: { width: 400, flexShrink: 0, gap: 20 },
+  railSlim: { width: 340 },
+  // The hero keeps its own height instead of stretching to the card beside it.
+  top: { alignItems: 'flex-start' },
   search: { flexGrow: 1, flexShrink: 1, flexBasis: 280, maxWidth: 380 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   heroLine: { fontSize: 15, lineHeight: 22, marginTop: 6, maxWidth: 520 },

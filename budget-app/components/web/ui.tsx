@@ -19,7 +19,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CONTENT_MAX_WIDTH, DISPLAY_FONT, useIsNarrowWeb, web } from '@/utils/webLayout';
+import { CONTENT_FLUID_MAX_WIDTH, CONTENT_MAX_WIDTH, DISPLAY_FONT, useIsNarrowWeb, web } from '@/utils/webLayout';
 import { initials } from './format';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
@@ -76,11 +76,22 @@ export function H2({ children, style }: { children: React.ReactNode; style?: Sty
 // ─── Page frame ─────────────────────────────────────────────────
 
 /** A scrolling page: the page ground, the spec's padding, and a centred column no wider than 1160px. */
-export function Page({ children, maxWidth = CONTENT_MAX_WIDTH, gap }: { children: React.ReactNode; maxWidth?: number; gap?: number }) {
+export function Page({
+  children,
+  maxWidth = CONTENT_MAX_WIDTH,
+  gap,
+  fluid,
+}: {
+  children: React.ReactNode;
+  maxWidth?: number;
+  gap?: number;
+  /** Fill the window instead of stopping at `maxWidth`. */
+  fluid?: boolean;
+}) {
   const narrow = useNarrow();
   return (
     <ScrollView style={styles.page} contentContainerStyle={narrow ? styles.pagePadNarrow : styles.pagePad}>
-      <View role="main" style={[styles.pageColumn, { maxWidth, gap: gap ?? (narrow ? 16 : 20) }]}>
+      <View role="main" style={[styles.pageColumn, { maxWidth: fluid ? CONTENT_FLUID_MAX_WIDTH : maxWidth, gap: gap ?? (narrow ? 16 : 20) }]}>
         {children}
       </View>
     </ScrollView>
