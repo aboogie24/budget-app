@@ -722,6 +722,10 @@ export function useSavedFlash(ms = 2000): [boolean, () => void] {
 export function Sheet({ title, onClose, children, width = 560 }: { title: string; onClose: () => void; children: React.ReactNode; width?: number }) {
   const narrow = useNarrow();
   const panel = useRef<View>(null);
+  // The latest onClose, so the effect below runs once for the sheet's life. Run again on every
+  // new onClose, it moved focus each time, and a field that marks itself on blur made that a loop.
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -729,11 +733,12 @@ export function Sheet({ title, onClose, children, width = 560 }: { title: string
     const node = panel.current as unknown as HTMLElement | null;
     const focusable = () =>
       node ? Array.from(node.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter((el) => !el.hasAttribute('disabled')) : [];
-    focusable()[0]?.focus();
+    // A field that asked for focus keeps it.
+    if (!node?.contains(document.activeElement)) focusable()[0]?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        close.current();
         return;
       }
       if (e.key !== 'Tab') return;
@@ -754,7 +759,7 @@ export function Sheet({ title, onClose, children, width = 560 }: { title: string
       document.removeEventListener('keydown', onKey, true);
       previous?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <View style={[styles.scrim, narrow ? styles.scrimNarrow : styles.scrimWide]}>
