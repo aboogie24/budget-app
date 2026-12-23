@@ -143,7 +143,8 @@ const transactionSelectCols = `
 	t.source,      -- 15
 	t.match_confidence, -- 16
 	t.matched_rule_id,  -- 17
-	COALESCE(t.user_verified, false) -- 18`
+	COALESCE(t.user_verified, false), -- 18
+	EXISTS (SELECT 1 FROM bill_payments bp WHERE bp.transaction_id = t.id) -- 19`
 
 func scanTransactions(rows *sql.Rows) ([]models.Transaction, error) {
 	var transactions []models.Transaction
@@ -169,6 +170,7 @@ func scanTransactions(rows *sql.Rows) ([]models.Transaction, error) {
 			&t.MatchConfidence, // 16
 			&t.MatchedRuleID,   // 17
 			&t.UserVerified,    // 18
+			&t.PaidBill,        // 19
 		); err != nil {
 			return nil, err
 		}

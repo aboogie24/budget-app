@@ -92,6 +92,11 @@ describe('spending from the transaction list', () => {
     expect(monthSpending(txs, DEC, 16).map((t) => t.amount)).toEqual([38.4, 7.25, 80]);
   });
 
+  it('leaves out a bank payment matched to a bill, which counts under the bill', () => {
+    const withLoan = [...txs, tx('2026-12-14', 1212.72, 'car', { note: 'Example Auto Loan', paid_bill: true }), tx('2026-12-18', 18.38, 'car')];
+    expect(monthSpending(withLoan, DEC).filter((t) => t.category_id === 'car').map((t) => t.amount)).toEqual([18.38]);
+  });
+
   it('adds a subcategory to its parent too', () => {
     const spent = spentByCategory(monthSpending(txs, DEC), categories);
     expect(spent.groc).toBe(80);

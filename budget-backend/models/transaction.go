@@ -21,4 +21,7 @@ type Transaction struct {
 	MatchConfidence *string `json:"match_confidence,omitempty"`
 	MatchedRuleID   *string `json:"matched_rule_id,omitempty"`
 	UserVerified    bool    `json:"user_verified"`
+	// PaidBill is true when this transaction is recorded as a bill's payment. The budget
+	// summary counts it under the bill, not under its category.
+	PaidBill bool `json:"paid_bill,omitempty"`
 }
