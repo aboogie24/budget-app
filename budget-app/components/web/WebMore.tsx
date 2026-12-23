@@ -18,6 +18,11 @@ const SECTIONS: { label: string; detail: string; icon: IconName; href: Href }[] 
   { label: 'Bills and calendar', detail: 'What is due and what is expected in', icon: 'calendar-outline', href: '/bills' },
   { label: 'Accounts', detail: 'Balances, net worth and bank links', icon: 'business-outline', href: '/accounts' },
   { label: 'Goals', detail: 'Savings, debts and your plan', icon: 'flag-outline', href: '/(tabs)/goals' },
+  { label: 'Savings', detail: 'Add or change a savings goal', icon: 'wallet-outline', href: '/savings' },
+  { label: 'Debts', detail: 'Add or change what you owe', icon: 'card-outline', href: '/debts' },
+  { label: 'Plans', detail: 'Plans for your goals and budget', icon: 'map-outline', href: '/plans' },
+  { label: 'Priorities', detail: 'What comes first', icon: 'list-outline', href: '/priorities' },
+  { label: 'Payoff calculator', detail: 'How fast your debts could clear', icon: 'calculator-outline', href: '/payoff-calculator' },
   { label: 'Advisor', detail: 'Ask about your money', icon: 'chatbox-outline', href: '/(tabs)/ai-chat' },
   { label: 'Settings', detail: 'Profile, household, sharing and appearance', icon: 'options-outline', href: '/(tabs)/settings' },
 ];

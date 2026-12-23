@@ -31,6 +31,15 @@ const NAV: NavItem[] = [
   { key: 'advisor', label: 'Advisor', icon: 'chatbox-outline', href: '/(tabs)/ai-chat', match: ['/ai-chat'] },
 ];
 
+/** The pages inside Goals, listed under it in the sidebar while that section is open. */
+export const GOALS_LINKS: { label: string; href: Href; path: string }[] = [
+  { label: 'Savings', href: '/savings', path: '/savings' },
+  { label: 'Debts', href: '/debts', path: '/debts' },
+  { label: 'Plans', href: '/plans', path: '/plans' },
+  { label: 'Priorities', href: '/priorities', path: '/priorities' },
+  { label: 'Payoff calculator', href: '/payoff-calculator', path: '/payoff-calculator' },
+];
+
 const SETTINGS_MATCH = ['/settings', '/sharing-preferences', '/household-setup', '/pending-invites', '/paywall'];
 
 /** Pages shown without the sidebar or the tab bar: signed-out pages and first-run setup. */
@@ -180,25 +189,45 @@ function Sidebar({ pathname, data, onGo }: { pathname: string; data: ReturnType<
           {NAV.map((item) => {
             const on = item.key === active;
             const badge = item.key === 'transactions' && toReview > 0 ? toReview : null;
+            const subLinks = on && item.key === 'goals' ? GOALS_LINKS : [];
+            const subOn = subLinks.some((link) => matches(pathname, [link.path]));
             return (
-              <Pressable
-                key={item.key}
-                onPress={() => onGo(item.href)}
-                accessibilityRole="link"
-                accessibilityLabel={badge ? `${item.label}, ${badge} to review` : item.label}
-                {...({ 'aria-current': on ? 'page' : undefined } as object)}
-                style={({ hovered }: any) => [styles.navItem, on && styles.navItemActive, hovered && !on && styles.navItemHover]}
-              >
-                <Ionicons name={item.icon} size={18} color={on ? side.textStrong : side.text} />
-                <Text style={[styles.navLabel, on && styles.navLabelActive]} numberOfLines={1}>
-                  {item.label}
-                </Text>
-                {badge ? (
-                  <View aria-hidden style={styles.badge}>
-                    <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
-                  </View>
-                ) : null}
-              </Pressable>
+              <React.Fragment key={item.key}>
+                <Pressable
+                  onPress={() => onGo(item.href)}
+                  accessibilityRole="link"
+                  accessibilityLabel={badge ? `${item.label}, ${badge} to review` : item.label}
+                  {...({ 'aria-current': on && !subOn ? 'page' : undefined } as object)}
+                  style={({ hovered }: any) => [styles.navItem, on && styles.navItemActive, hovered && !on && styles.navItemHover]}
+                >
+                  <Ionicons name={item.icon} size={18} color={on ? side.textStrong : side.text} />
+                  <Text style={[styles.navLabel, on && styles.navLabelActive]} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+                  {badge ? (
+                    <View aria-hidden style={styles.badge}>
+                      <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
+                    </View>
+                  ) : null}
+                </Pressable>
+                {subLinks.map((link) => {
+                  const here = matches(pathname, [link.path]);
+                  return (
+                    <Pressable
+                      key={link.path}
+                      onPress={() => onGo(link.href)}
+                      accessibilityRole="link"
+                      accessibilityLabel={link.label}
+                      {...({ 'aria-current': here ? 'page' : undefined } as object)}
+                      style={({ hovered }: any) => [styles.subItem, hovered && !here && styles.navItemHover]}
+                    >
+                      <Text style={[styles.subLabel, here && styles.navLabelActive]} numberOfLines={1}>
+                        {link.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </React.Fragment>
             );
           })}
         </View>
@@ -372,6 +401,8 @@ const styles = StyleSheet.create({
   navItemActive: { backgroundColor: side.active },
   navItemHover: { backgroundColor: side.hover },
   navLabel: { flex: 1, color: side.text, fontSize: 14, fontWeight: '500' },
+  subItem: { minHeight: 36, justifyContent: 'center', paddingLeft: 42, paddingRight: 12, borderRadius: 10 },
+  subLabel: { color: side.text, fontSize: 13, fontWeight: '500' },
   navLabelActive: { color: side.textStrong, fontWeight: '600' },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: side.badge },
   badgeText: { color: side.onBadge, fontSize: 12, lineHeight: 16, fontWeight: '700', textAlign: 'center' },
