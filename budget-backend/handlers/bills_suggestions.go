@@ -374,21 +374,24 @@ func AcceptBillSuggestion(w http.ResponseWriter, r *http.Request) {
 	type periodTx struct {
 		txID   string
 		amount float64
+		date   time.Time
 	}
 	byPeriod := map[periodKey]periodTx{}
 	for _, p := range pastTxs {
 		ps, pe := computeBillingPeriod(req.DueDay, req.Frequency, p.Date)
-		byPeriod[periodKey{ps, pe}] = periodTx{txID: p.ID, amount: p.Amount}
+		byPeriod[periodKey{ps, pe}] = periodTx{txID: p.ID, amount: p.Amount, date: p.Date}
 	}
 
 	backfilled := 0
 	for k, ptx := range byPeriod {
 		paymentID := uuid.New().String()
+		// Each past payment keeps its own date. Stamping them all with today's put
+		// every earlier month's payment into the month the bill was accepted.
 		_, err := client.Exec(`
 			INSERT INTO bill_payments
 				(id, bill_id, user_id, household_id, amount_paid, paid_date, transaction_id, source, period_start, period_end)
-			VALUES ($1,$2,$3,$4,$5,NOW(),$6,'backfilled',$7,$8)
-		`, paymentID, billID, userID, hhVal, ptx.amount, ptx.txID,
+			VALUES ($1,$2,$3,$4,$5,$6,$7,'backfilled',$8,$9)
+		`, paymentID, billID, userID, hhVal, ptx.amount, ptx.date, ptx.txID,
 			k.start.Format("2006-01-02"), k.end.Format("2006-01-02"))
 		if err != nil {
 			log.Printf("AcceptBillSuggestion: backfill insert failed: %v", err)
