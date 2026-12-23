@@ -17,6 +17,8 @@ export type Tx = {
   /** From the API: the calendar day at UTC midnight, "2026-12-17T00:00:00Z". */
   date: string;
   source?: string | null;
+  /** True when the transaction is recorded as a bill's payment. */
+  paid_bill?: boolean;
 };
 
 /** A calendar month; `month` counts from 0 like Date. */
@@ -52,7 +54,7 @@ export function todayPctFor(m: Month, now: Date): number | null {
 
 /**
  * The month's spending as the budgets count it: expenses, without the transactions a bill
- * made. `throughDay` stops at a day of the month, to compare two months over the same span.
+ * made or the bank payments matched to a bill, which count under the bill. `throughDay` stops at a day of the month, to compare two months over the same span.
  */
 export function monthSpending(txs: Tx[], m: Month, throughDay?: number): Tx[] {
   const key = monthKey(m);
@@ -60,6 +62,7 @@ export function monthSpending(txs: Tx[], m: Month, throughDay?: number): Tx[] {
     (tx) =>
       tx.type === 'expense' &&
       tx.source !== 'bill' &&
+      !tx.paid_bill &&
       typeof tx.date === 'string' &&
       tx.date.slice(0, 7) === key &&
       (throughDay == null || Number(tx.date.slice(8, 10)) <= throughDay),
