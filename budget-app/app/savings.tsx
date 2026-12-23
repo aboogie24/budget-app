@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -35,6 +36,7 @@ import {
   FormButton,
 } from '@/components/form';
 import { successHaptic, errorHaptic } from '@/utils/haptics';
+import SavingsGoalDialog from '@/components/web/SavingsGoalDialog';
 
 type SavingsGoal = {
   id: string;
@@ -579,9 +581,38 @@ export default function SavingsScreen() {
           )}
         </ScrollView>
 
-        {/* ── Add / Edit Goal sheet ── */}
+        {/* ── Add / Edit Goal: a dialog in a browser, a sheet on the phone ── */}
+        {Platform.OS === 'web' && showForm ? (
+          <SavingsGoalDialog
+            editing={!!editing}
+            name={name}
+            onName={setName}
+            nameError={nameTouched && !goalNameValid ? 'Name your goal' : null}
+            onNameBlur={() => setNameTouched(true)}
+            target={targetAmount}
+            onTarget={setTargetAmount}
+            targetError={targetTouched && !targetValid ? 'Enter a target amount, like 3000' : null}
+            onTargetBlur={() => setTargetTouched(true)}
+            date={targetDate.slice(0, 10)}
+            onDate={setTargetDate}
+            accounts={bankAccounts}
+            linkedId={linkedBalanceId}
+            onLinked={setLinkedBalanceId}
+            current={currentAmount}
+            onCurrent={setCurrentAmount}
+            priority={priority}
+            onPriority={setPriority}
+            saving={saving}
+            saveError={saveError}
+            onSave={handleSave}
+            onClose={() => {
+              setShowForm(false);
+              resetForm();
+            }}
+          />
+        ) : null}
         <FormSheet
-          visible={showForm}
+          visible={showForm && Platform.OS !== 'web'}
           title={editing ? 'Edit Goal' : 'New Savings Goal'}
           onClose={() => {
             setShowForm(false);

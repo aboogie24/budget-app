@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { spacing, typography } from '@/utils/design-system';
+import { isPaper, spacing, typography } from '@/utils/design-system';
 import { formTokens } from './formTokens';
 
 type Props = {
@@ -38,6 +38,36 @@ export function FormDateField({
     }
     if (selectedDate) onChange(selectedDate);
   };
+
+  // A browser has its own date control; the phone pickers below do not exist there.
+  if (Platform.OS === 'web') {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const iso = (d?: Date) => (d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : undefined);
+    return React.createElement('input', {
+      type: 'date',
+      value: iso(value),
+      min: iso(minimumDate),
+      max: iso(maximumDate),
+      'aria-label': accessibilityLabel,
+      onChange: (e: { target: { value: string } }) => {
+        const picked = new Date(`${e.target.value}T00:00:00`);
+        if (e.target.value && !isNaN(picked.getTime())) onChange(picked);
+      },
+      style: {
+        minHeight: formTokens.fieldMinHeight,
+        width: '100%',
+        boxSizing: 'border-box',
+        padding: '0 16px',
+        borderRadius: formTokens.radiusField,
+        border: `${formTokens.focusBorderWidth}px solid transparent`,
+        backgroundColor: formTokens.surfaceRaised,
+        color: formTokens.text,
+        colorScheme: isPaper ? 'light' : 'dark',
+        fontFamily: 'inherit',
+        fontSize: 16,
+      },
+    });
+  }
 
   return (
     <View>
