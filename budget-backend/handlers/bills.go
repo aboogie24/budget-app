@@ -667,7 +667,7 @@ func detectBillPayments(client billDetectDB, userID string) []map[string]any {
 		var matchArgs []any
 		if bill.CategoryID != nil && *bill.CategoryID != "" {
 			matchQuery = `
-				SELECT id, amount FROM transactions
+				SELECT id, amount, date FROM transactions
 				WHERE user_id = $1
 				  AND source IN ` + bankSourcesSQL + `
 			  AND type = 'expense'
@@ -683,7 +683,7 @@ func detectBillPayments(client billDetectDB, userID string) []map[string]any {
 				bill.AmountDue, *bill.CategoryID}
 		} else {
 			matchQuery = `
-				SELECT id, amount FROM transactions
+				SELECT id, amount, date FROM transactions
 				WHERE user_id = $1
 				  AND source IN ` + bankSourcesSQL + `
 			  AND type = 'expense'
@@ -699,7 +699,8 @@ func detectBillPayments(client billDetectDB, userID string) []map[string]any {
 
 		var txID string
 		var txAmount float64
-		err := client.QueryRow(matchQuery, matchArgs...).Scan(&txID, &txAmount)
+		var txDate time.Time
+		err := client.QueryRow(matchQuery, matchArgs...).Scan(&txID, &txAmount, &txDate)
 		if err != nil {
 			continue // no match
 		}
@@ -713,10 +714,12 @@ func detectBillPayments(client billDetectDB, userID string) []map[string]any {
 			hhVal = bill.HouseholdID
 		}
 
+		// paid_date is the day the money left the account, not the day it was noticed:
+		// the budget summary counts a bill's payments by the month of paid_date.
 		_, err = client.Exec(`
 			INSERT INTO bill_payments (id, bill_id, user_id, household_id, amount_paid, paid_date, transaction_id, source, period_start, period_end)
-			VALUES ($1,$2,$3,$4,$5,NOW(),$6,'auto_detected',$7,$8)
-		`, paymentID, bill.ID, bill.UserID, hhVal, txAmount, txID,
+			VALUES ($1,$2,$3,$4,$5,$6,$7,'auto_detected',$8,$9)
+		`, paymentID, bill.ID, bill.UserID, hhVal, txAmount, txDate, txID,
 			periodStart.Format("2006-01-02"), periodEnd.Format("2006-01-02"))
 		if err != nil {
 			log.Printf("AutoDetect insert error for bill %s: %v", bill.ID, err)
